@@ -1,0 +1,24 @@
+config_version=5
+
+[application]
+config/name="삼국지 나루의 깃발"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="RiverBanner"
+run/main_scene="res://game/main.tscn"
+run/low_processor_mode=true
+run/low_processor_mode_sleep_usec=6500
+config/icon="res://art/banner.svg"
+boot_splash/bg_color=Color(0.055,0.09,0.102,1)
+boot_splash/show_image=false
+
+[display]
+window/size/viewport_width=1440
+window/size/viewport_height=900
+window/size/window_width_override=1152
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.052,0.087,0.093,1)

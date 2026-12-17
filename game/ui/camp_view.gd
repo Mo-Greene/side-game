@@ -1,0 +1,220 @@
+extends RefCounted
+
+# Camp screen supporting both schema v1 legacy loadout and schema v2 JoJo-style camp.
+const Pack = preload("res://game/pack.gd")
+const Battle = preload("res://game/battle.gd")
+
+var camp_id = ""
+var reposition = false
+var roster_page = 0
+var show_codex = false
+
+func reset(host):
+	reposition = false
+	roster_page = 0
+	show_codex = false
+	camp_id = host.pack.loadout.order.front() if not host.pack.loadout.order.is_empty() else ""
+
+func edit(host, key: String) -> bool:
+	if key == "codex":
+		show_codex = not show_codex
+		return true
+	var data = host.pack.loadout.duplicate(true)
+	var order = data.order
+	if key == "arrange":
+		reposition = not reposition
+		return true
+	if key == "roster":
+		roster_page = (roster_page + 1) % ceili(order.size() / 5.0)
+		return true
+	if key.begins_with("officer:"):
+		var other = key.trim_prefix("officer:")
+		if not reposition:
+			camp_id = other
+			return true
+		var first = order.find(camp_id)
+		var second = order.find(other)
+		order[first] = other
+		order[second] = camp_id
+		reposition = false
+	elif key.begins_with("v2promote:"):
+		var next_cls = key.trim_prefix("v2promote:")
+		if not next_cls in host.pack.available_promotions(camp_id):
+			return false
+		if not host.pack.campaign.promote(host.pack.data, camp_id, next_cls):
+			return false
+		data["campaign"] = host.pack.campaign.to_dict()
+	elif key.begins_with("v2gear:"):
+		var item_id = key.trim_prefix("v2gear:")
+		if not host.pack.campaign.equip(host.pack.data, camp_id, item_id):
+			return false
+		data["campaign"] = host.pack.campaign.to_dict()
+	elif key.begins_with("gear:"):
+		var item = key.trim_prefix("gear:")
+		var old = data.gear.find_key(item)
+		if old != null:
+			data.gear.erase(old)
+		if old != camp_id:
+			data.gear[camp_id] = item
+	elif key.begins_with("job:"):
+		var job = key.trim_prefix("job:")
+		if data.jobs.get(camp_id) == job:
+			data.jobs.erase(camp_id)
+		else:
+			data.jobs[camp_id] = job
+	else:
+		return false
+	var revised = host.pack.instance(host.pack.battle.id, data)
+	if revised == null:
+		return false
+	host.pack = revised
+	host.b = Battle.new(host.pack)
+	return true
+
+func message(host) -> String:
+	var briefings = host.pack.battle.get("campBriefings", [])
+	if briefings is Array and not briefings.is_empty():
+		for entry in briefings:
+			if not entry.has("ifFlag") or host.pack.loadout.flags.get(entry.ifFlag, false):
+				return str(entry.get("text", ""))
+	if host.pack.battle.has("reinforcement"):
+		return "봉화에 응답한 담소가 합류했습니다. 동문 H5가 열렸습니다." if host.pack.loadout.flags.get("beacon_lit", false) else "봉화가 꺼졌습니다. 동문이 닫혀 북쪽과 남쪽으로 우회해야 합니다."
+	if host.pack.battle.win.get("type") == "choice":
+		var guide = "담소와 함께 성에 도착했습니다." if host.pack.loadout.flags.get("beacon_lit", false) else "길잡이 담소가 합류했습니다."
+		return guide + ("   두 창고 보존 · 회복약 1개" if host.b.potions else "   창고 한 곳 보존 · 추가 약재 없음")
+	return str(host.pack.data.title)
+
+func draw(host):
+	host.box(0, 0, 1440, 900, Color("0a1517ec"))
+	host.box(120, 66, 1200, 768, host.INK, host.GOLD)
+	host.box(129, 75, 1182, 750, Color.TRANSPARENT, host.EDGE)
+	host.txt("군영", 169, 139, 40, host.GOLD, 135, 0, host.title)
+	host.txt(host.pack.battle.name, 302, 136, 30, host.PAPER, 440, 0, host.bold)
+	if host.pack.is_v2():
+		var camp = host.pack.campaign
+		host.txt("%s (%+d)" % [camp.alignment_label(), camp.alignment], 760, 135, 20, host.GOLD, 280, 2, host.bold)
+		host.button("codex", "장비 · 출진" if show_codex else "보물 도감", 1068, 102, 200, 44, show_codex)
+	else:
+		host.txt("부대 레벨  %02d" % host.pack.level, 973, 135, 23, host.JADE, 245, 2, host.bold)
+	host.box(166, 164, 1105, 1, host.EDGE)
+	host.txt(message(host), 168, 205, 21, host.PAPER, 1100)
+	if host.pack.is_v2() and show_codex:
+		_draw_codex(host)
+	else:
+		_draw_roster_and_detail(host)
+	host.box(166, 739, 1105, 1, host.EDGE)
+	host.button("menu", "메뉴", 169, 756, 156, 50)
+	host.txt("출진 전 장비와 배치는 자동으로 저장됩니다.", 350, 790, 19, host.MUTED, 609)
+	host.button("deploy", "출진   ›", 1040, 756, 229, 50, true)
+
+func _draw_codex(host):
+	var items = host.pack.item_table()
+	var unlocked = host.pack.campaign.codex
+	host.txt("보물 도감  ·  해금 %d / %d" % [unlocked.size(), items.size()], 169, 255, 22, host.GOLD, 520, 0, host.bold)
+	var i = 0
+	for item_id in items:
+		if i >= 5:
+			break
+		var it = items[item_id]
+		var found = item_id in unlocked
+		var y = 278 + i * 86
+		host.box(168, y, 1100, 76, Color("1b3132") if found else Color("142021"), host.GOLD if found else host.EDGE)
+		var slot_names = {"weapon": "무기", "armor": "방어구", "relic": "보물"}
+		var title_s = "[%s] %s" % [slot_names.get(it.get("slot", "relic"), "보물"), str(it.get("name", item_id)) if found else "??? (미획득)"]
+		host.txt(title_s, 188, y + 32, 20, host.GOLD if found else host.MUTED, 460, 0, host.bold)
+		var comment = str(it.get("comment", it.get("desc", ""))) if found else "전장에서 조건을 달성해 획득하세요."
+		host.txt(comment, 188, y + 60, 17, host.PAPER if found else host.MUTED, 1050)
+		i += 1
+
+func _draw_roster_and_detail(host):
+	host.txt("교대할 장수를 선택하세요" if reposition else "출진 명단    /    배치 위치", 169, 259, 20, host.GOLD, 365, 0, host.bold)
+	var data = host.pack.loadout
+	for i in range(roster_page * 5, mini(data.order.size(), roster_page * 5 + 5)):
+		var id = data.order[i]
+		var y = 278 + i % 5 * 79
+		host.button("officer:" + id, "", 168, y, 342, 70, id == camp_id)
+		host.portrait(id, Rect2(176, y + 5, 60, 60))
+		var color = host.INK if id == camp_id else host.PAPER
+		host.txt(host.b.name_of(id), 248, y + 43, 22, color, 110, 0, host.bold)
+		host.txt(host.pack.class_name_of(host.pack.kind(id)), 358, y + 42, 18, color, 82)
+		host.txt(host.pack.battle.allies[id], 440, y + 43, 20, color, 62, 1, host.bold)
+	if data.order.size() > 5:
+		host.button("roster", "다음 명단", 168, 678, 145)
+	if camp_id == "":
+		return
+	host.button("arrange", "교대 취소" if reposition else "배치 교대", 326, 678, 184, 42, reposition)
+	var id = camp_id
+	var s = host.pack.stats(id)
+	host.box(556, 249, 180, 180, Color("263f3c"), host.EDGE)
+	host.portrait(id, Rect2(558, 251, 176, 176))
+	host.txt(host.b.name_of(id), 764, 285, 32, host.PAPER, 270, 0, host.bold)
+	if host.pack.is_v2():
+		_draw_v2_detail(host, id, s)
+	else:
+		_draw_v1_detail(host, id, s, data)
+
+func _draw_v2_detail(host, id: String, s: Dictionary):
+	var r_entry = host.pack.campaign.roster.get(id, {"level": 1, "exp": 0, "gear": {}})
+	host.txt("Lv.%d (EXP %d)  ·  %s" % [int(r_entry.get("level", 1)), int(r_entry.get("exp", 0)), host.pack.class_name_of(host.pack.kind(id))], 980, 280, 19, host.GOLD, 285, 2)
+	host.txt("체력 %d   MP %d   공격 %d   방어 %d   이동 %d" % [s.hp, s.get("mp", 0), s.atk, s.def, s.move], 764, 326, 19, host.PAPER, 505)
+	var core = s.get("core", {})
+	host.txt("무력 %d  지력 %d  통솔 %d  민첩 %d  운 %d" % [core.get("str", 60), core.get("int", 55), core.get("ldr", 60), core.get("agi", 60), core.get("luk", 55)], 764, 360, 18, host.JADE, 505)
+	var traits_def = host.pack.trait_table()
+	var t_names = []
+	for tid in host.pack.data.actors.get(id, {}).get("traits", []):
+		t_names.append(str(traits_def.get(tid, {}).get("name", tid)))
+	host.txt("고유 특성  ·  " + (", ".join(t_names) if not t_names.is_empty() else "없음"), 764, 396, 17, host.MUTED, 505)
+	var promos = host.pack.available_promotions(id)
+	if not promos.is_empty():
+		for pi in mini(2, promos.size()):
+			var pc = promos[pi]
+			host.button("v2promote:" + pc, "전직 → " + host.pack.class_name_of(pc), 764 + pi * 246, 408, 232, 36, true)
+	host.txt("장비 3슬롯 (무기 · 방어구 · 보물)  ·  클릭하여 장착/해제", 556, 466, 19, host.GOLD, 700, 0, host.bold)
+	var gear = r_entry.get("gear", {})
+	var items_def = host.pack.item_table()
+	var slot_labels = [["weapon", "무기"], ["armor", "방어구"], ["relic", "보물"]]
+	for idx in 3:
+		var sl = slot_labels[idx][0]
+		var eq_id = str(gear.get(sl, ""))
+		var eq_name = str(items_def.get(eq_id, {}).get("name", "미장착")) if not eq_id.is_empty() else "미장착"
+		var x = 556 + idx * 241
+		host.box(x, 482, 222, 60, Color("1c3335"), host.EDGE)
+		host.txt(slot_labels[idx][1], x + 12, 504, 15, host.MUTED, 198)
+		host.txt(eq_name, x + 12, 530, 18, host.PAPER if not eq_id.is_empty() else host.MUTED, 198, 0, host.bold)
+	host.txt("보유 장비 및 보물", 556, 578, 18, host.GOLD, 690, 0, host.bold)
+	var all_usable = []
+	for item_id in items_def:
+		if item_id in host.pack.campaign.inventory or host.pack.campaign.find_owner(item_id) != "":
+			all_usable.append(item_id)
+	for i in mini(3, all_usable.size()):
+		var item_id = all_usable[i]
+		var it = items_def[item_id]
+		var owner = host.pack.campaign.find_owner(item_id)
+		var x = 556 + i * 241
+		host.button("v2gear:" + item_id, str(it.get("name", item_id)), x, 596, 222, 48, owner == id)
+		var desc = str(it.get("desc", ""))
+		var own_txt = host.b.name_of(owner) if not owner.is_empty() else "보관함"
+		host.txt("%s · %s" % [desc, own_txt], x, 672, 16, host.MUTED, 222, 1)
+
+func _draw_v1_detail(host, id: String, s: Dictionary, data: Dictionary):
+	var skill = Battle.SKILLS.get(host.pack.kind(id))
+	var job = Pack.JOBS.get(data.jobs.get(id), ["기본"])[0]
+	host.txt(job + "  ·  " + host.NAMES.get(host.pack.kind(id), host.pack.kind(id)), 1048, 280, 20, host.GOLD, 213, 2)
+	host.txt("체력 %d    공격 %d    방어 %d    이동 %d" % [s.hp, s.atk, s.def, s.move], 764, 339, 20, host.PAPER, 500)
+	if skill:
+		host.txt("책략  ·  " + skill[0] + "   /   전투당 1회", 764, 383, 19, host.JADE, 490)
+		host.txt("거리 %d 이내 %s %d" % [skill[1], "적 전체 피해" if skill[2] < 0 else "아군 장수 회복", abs(skill[2])], 764, 416, 18, host.MUTED, 490)
+	host.txt("장신구     하나만 착용 · 다시 누르면 해제", 556, 477, 19, host.GOLD, 694, 0, host.bold)
+	var i = 0
+	for item in Pack.ITEMS:
+		var owner = data.gear.find_key(item)
+		var entry = Pack.ITEMS[item]
+		var x = 556 + i * 241
+		host.button("gear:" + item, entry[0], x, 495, 222, 48, owner == id, item == "seal" and host.pack.level < 3)
+		var effect_name = {"move": "이동", "def": "방어", "atk": "공격"}[entry[1]]
+		var current = host.b.name_of(owner) if owner != null else "미착용"
+		host.txt("%s +%d  ·  %s" % [effect_name, entry[2], "3레벨 해금" if item == "seal" and host.pack.level < 3 else current], x, 574, 17, host.MUTED, 222, 1)
+		i += 1
+	host.txt("전직     3레벨부터 군영에서 변경 가능", 556, 624, 19, host.GOLD, 710, 0, host.bold)
+	host.button("job:offense", "선봉  ·  공격 +2", 556, 645, 229, 48, job == "선봉", host.pack.level < 3)
+	host.button("job:defense", "수비  ·  방어 +2", 797, 645, 229, 48, job == "수비", host.pack.level < 3)

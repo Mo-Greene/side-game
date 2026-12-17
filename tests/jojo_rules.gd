@@ -1,0 +1,130 @@
+extends SceneTree
+
+# Tests for schema v2 JoJo-style SRPG rules: 5 core stats, 3-slot gear, hooks,
+# seeded RNG + snapshot save/load, weather/fire, EXP/level-up, debates, and duels.
+const Pack = preload("res://game/pack.gd")
+const Battle = preload("res://game/battle.gd")
+const Archive = preload("res://game/archive.gd")
+
+var checks = 0
+var failed = 0
+
+func check(ok: bool, msg: String):
+	checks += 1
+	if not ok:
+		failed += 1
+		printerr("FAIL [JoJo] ", msg)
+
+func _initialize():
+	var p = Pack.new()
+	var err = p.read("res://packs/jojo_pilot/pack.json")
+	check(err == "", "pilot pack valid: " + err)
+	if err != "":
+		quit(1)
+		return
+	check(p.is_v2(), "schema v2 detected")
+	check(p.rules().zoc == true and p.rules().rng_combat == true, "v2 rules enabled")
+	check(p.stats("caocao").has("core") and p.stats("caocao").core.ldr == 95, "5 core stats loaded")
+	check(p.has_effect("caocao", "first_strike") and p.has_effect("caocao", "armor_pierce"), "default weapon hooks active")
+
+	# 1. 3-slot gear equip & codex tracking
+	check(p.campaign.equip(p.data, "xiahou", "red_hare"), "equip relic red_hare")
+	check(p.campaign.equip(p.data, "guo", "silk_robe"), "equip armor silk_robe")
+	p.refresh_stats()
+	check(p.has_effect("xiahou", "ignore_zoc"), "xiahou gains ignore_zoc")
+	check(p.has_effect("guo", "mp_shield"), "guo gains mp_shield")
+	check("red_hare" in p.campaign.codex and "azure_blade" in p.campaign.codex, "codex tracks items")
+
+	# 2. Seeded RNG determinism & v2 snapshot save/load (schema 3)
+	var b1 = Battle.new(p)
+	var b2 = Battle.new(p)
+	check(b1.state.weather == "sunny", "turn 1 sunny weather")
+	var det = b1.forecast_detail("caocao", Pack.coord("E5"), "spear_e")
+	check(det.hit_pct == 100 and det.crit_pct > 0, "forecast detail reports hit/crit")
+	check(b1.act("caocao", Pack.coord("E5"), "attack", "spear_e"), "caocao attacks spear_e")
+	check(b2.act("caocao", Pack.coord("E5"), "attack", "spear_e"), "deterministic twin attacks")
+	check(b1.units == b2.units and b1.state.rng.state == b2.state.rng.state, "seeded RNG produces identical result")
+	check(p.campaign.roster.caocao.exp >= 20, "caocao gained EXP")
+
+	# Snapshot save & load via Archive (saveSchema 3)
+	var arch = Archive.new()
+	arch.save_prefix = "test_jojo_"
+	check(arch.save(b1, "manual"), "save schema 3 snapshot")
+	var loaded = arch.load_slot(p, "manual")
+	check(loaded != null and loaded.units == b1.units and loaded.state.rng.state == b1.state.rng.state, "snapshot restored identically")
+
+	# Fast snapshot undo
+	check(b1.undo_snapshot(), "v2 snapshot undo works")
+	check(b1.units.caocao.pos == Pack.coord("D5") and not b1.units.caocao.used, "unit reverted by snapshot")
+
+	# 3. Fire skill creates burning tile in sunny weather, blocked in rain
+	var b3 = Battle.new(p)
+	b3.units.guo.pos = Pack.coord("D5")
+	b3.units.caocao.pos = Pack.coord("C5")
+	var mp_before = b3.units.guo.mp
+	check(b3.act("guo", Pack.coord("E5"), "skill", "fire_ploy"), "guo casts fire_ploy")
+	check(b3.units.guo.mp == mp_before - 6, "MP consumed")
+	check(b3.state.tile_effect_at(Pack.coord("F5")).get("type", "") == "burning", "fire_ploy ignites tile")
+	check(not b3.state.cutins.is_empty(), "skill queued cut-in")
+	b3.state.weather = "rain"
+	check(b3.skill_targets("guo", Pack.coord("E5"), "fire_ploy").is_empty(), "rain blocks fire_ploy")
+
+	# 4. Adjacent Debate (설전) & Alignment Gauge & Hidden Treasure
+	var b4 = Battle.new(p)
+	b4.units.caocao.pos = Pack.coord("G5")
+	check(b4.act("caocao", Pack.coord("H5"), "wait"), "caocao moves adjacent to chen_gong (I5)")
+	check(not b4.state.active_interaction.is_empty() and b4.state.active_interaction.id == "chen_debate", "adjacent debate triggered")
+	var picked = b4.resolve_interaction(1) # [궤변] choice
+	check(not picked.is_empty(), "debate resolved")
+	check(b4.p.campaign.alignment == 25, "alignment shifted +25")
+	check(b4.units.chen_gong.statuses.has("confused"), "chen_gong confused by debate")
+	check("jade_seal" in b4.p.campaign.inventory, "hidden treasure jade_seal awarded")
+	check(not b4.state.cutins.is_empty(), "debate queued cut-in")
+
+	# 5. Adjacent Duel (일기토)
+	b4.units.xiahou.pos = Pack.coord("H2")
+	check(b4.act("xiahou", Pack.coord("H3"), "wait"), "xiahou moves adjacent to lvbu_guard (H4)")
+	check(not b4.state.active_interaction.is_empty() and b4.state.active_interaction.id == "vanguard_duel", "adjacent duel triggered")
+	b4.resolve_interaction(0) # 정면 돌파 -> retreat lvbu_guard
+	check(not "lvbu_guard" in b4.units and b4.flags.get("duel_won", false), "duel defeated lvbu_guard")
+
+	# 6. EXP level-up increases stats & unlocks class promotion
+	var lv_before = b4.p.campaign.roster.caocao.level
+	var res = b4.p.campaign.grant_exp(b4.p.data, "caocao", 120)
+	check(res.leveled_up and res.level == lv_before + 1, "EXP grants level up")
+
+	# 7. Class hierarchy, N:M matchup matrix, and class promotion
+	check(p.class_name_of("lord") == "군주" and p.class_visual("strategist") == "medic", "class metadata & visual fallback")
+	check(p.matchup_multiplier("xiahou", "guo") > 1.30 and p.matchup_tag("xiahou", "guo") == "극상성", "cavalry vs mage extreme advantage")
+	check(p.matchup_multiplier("xiahou", "spear_e") < 0.90 and p.matchup_tag("xiahou", "spear_e") == "불리", "cavalry vs infantry disadvantage")
+	check(p.matchup_multiplier("guo", "spear_e") > 1.30 and p.matchup_tag("guo", "spear_e") == "극상성", "mage vs infantry extreme advantage")
+	p.campaign.grant_exp(p.data, "xun", 100)
+	check("crossbow" in p.available_promotions("xun"), "Lv.2 bow unlocks crossbow promotion")
+	check(p.campaign.promote(p.data, "xun", "crossbow"), "promote xun to crossbow")
+	p.refresh_stats()
+	check(p.kind("xun") == "crossbow" and int(p.stats("xun").range[0]) == 2 and int(p.stats("xun").range[1]) == 4, "promoted crossbow gains 2~4 range")
+
+	# 8. Terrain conditions (barracks +10% DEF & turn heal) and Weather×Class (rain buffs marine)
+	var b5 = Battle.new(p)
+	# C4 is barracks ('B') -> defPct 10, healPct 15
+	check(p.terrain_def_pct("caocao", Pack.coord("C4")) == 10, "barracks gives +10% defense")
+	check(p.terrain_heal_pct(Pack.coord("C4")) == 15, "barracks gives 15% turn heal")
+	var dmg_plain = b5.damage("lvbu_guard", "caocao", Pack.coord("D5"), false, Pack.coord("E5"))
+	var dmg_barracks = b5.damage("lvbu_guard", "caocao", Pack.coord("C4"), false, Pack.coord("D4"))
+	check(dmg_barracks < dmg_plain, "barracks reduces incoming damage")
+	b5.units.xun.hp = 10
+	b5._tick_statuses(false)
+	check(b5.units.xun.hp > 10, "unit on barracks heals at turn start")
+	# Marine on river (~) + rain boost (+20% atk/def, +1 move)
+	check(p.cost("marine_a", Pack.coord("F4")) == 1, "marine moves freely on river")
+	b5.state.weather = "sunny"
+	var sunny_move = b5.paths("marine_a").costs.size()
+	var sunny_dmg = b5.damage("marine_a", "spear_e", Pack.coord("F5"), false, Pack.coord("F4"))
+	b5.state.weather = "rain"
+	var rain_move = b5.paths("marine_a").costs.size()
+	var rain_dmg = b5.damage("marine_a", "spear_e", Pack.coord("F5"), false, Pack.coord("F4"))
+	check(rain_dmg > sunny_dmg, "rain increases marine attack damage")
+	check(rain_move > sunny_move, "rain increases marine movement range (+1)")
+
+	print("JoJo Rules: ", checks, " checks, ", failed, " failures")
+	quit(1 if failed else 0)

@@ -1,0 +1,6 @@
+.tools/
+.godot/
+.omx/
+dist/
+*.log
+*.tmp

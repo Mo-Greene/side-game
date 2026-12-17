@@ -1,0 +1,524 @@
+{
+  "schema": 1,
+  "id": "river",
+  "version": "0.4.0",
+  "title": "비어 있는 군기",
+  "start": "crossing",
+  "terrain": {
+    ".": {"name":"평지","cost":1,"def":0},
+    "g": {"name":"초원","cost":1,"def":0,"atkByClass":{"horse":2}},
+    "T": {"name":"숲","cost":2,"def":2,"screen":1,"costByClass":{"horse":3}},
+    "^": {"name":"산봉우리","cost":null,"def":0,"screen":6},
+    "#": {"name":"성벽","cost":null,"def":0,"screen":7},
+    "G": {"name":"성문","cost":1,"def":2,"ramp":true},
+    "C": {"name":"보루","cost":1,"def":3,"ramp":true},
+    "s": {"name":"비탈길","cost":1,"def":0,"ramp":true},
+    "r": {"name":"수레길","cost":1,"def":0,"ramp":true},
+    "p": {"name":"보리밭","cost":1,"def":0},
+    "~": {"name":"강","cost":null,"def":0},
+    "=": {"name":"다리","cost":1,"def":0,"ramp":true},
+    "w": {"name":"여울","cost":2,"def":0,"blocked":["cart"]},
+    "m": {"name":"습지","cost":2,"def":0,"costByClass":{"horse":3},"blocked":["cart"]},
+    "_": {"name":"전장 바깥","cost":null,"def":0,"screen":8}
+  },
+  "classes": {
+    "spear": {
+      "hp": 34,
+      "atk": 12,
+      "def": 5,
+      "move": 3,
+      "range": [
+        1,
+        1
+      ],
+      "beats": "horse"
+    },
+    "bow": {
+      "hp": 24,
+      "atk": 11,
+      "def": 2,
+      "move": 3,
+      "range": [
+        2,
+        3
+      ],
+      "beats": "spear"
+    },
+    "horse": {
+      "hp": 28,
+      "atk": 14,
+      "def": 3,
+      "move": 5,
+      "range": [
+        1,
+        1
+      ],
+      "beats": "bow"
+    },
+    "medic": {
+      "hp": 22,
+      "atk": 7,
+      "def": 2,
+      "move": 3,
+      "range": [
+        1,
+        1
+      ],
+      "skills": [
+        "heal"
+      ]
+    },
+    "cart": {
+      "hp": 26,
+      "atk": 0,
+      "def": 2,
+      "move": 3,
+      "range": null
+    }
+  },
+  "actors": {
+    "guide": {
+      "name": "담소",
+      "class": "bow"
+    },
+    "captain": {
+      "name": "흑산 두령",
+      "class": "spear"
+    },
+    "scout": {
+      "name": "척후 기병",
+      "class": "horse"
+    },
+    "marauder": {
+      "name": "약탈병",
+      "class": "spear"
+    },
+    "ambush": {
+      "name": "산채 궁병",
+      "class": "bow"
+    },
+    "families": {
+      "name": "농가 일행",
+      "class": "cart"
+    },
+    "elders": {
+      "name": "촌로 일행",
+      "class": "cart"
+    },
+    "children": {
+      "name": "서당 일행",
+      "class": "cart"
+    },
+    "leader": {
+      "name": "윤서",
+      "class": "spear"
+    },
+    "archer": {
+      "name": "해란",
+      "class": "bow"
+    },
+    "rider": {
+      "name": "진목",
+      "class": "horse"
+    },
+    "healer": {
+      "name": "온유",
+      "class": "medic"
+    },
+    "grain": {
+      "name": "군량 수레",
+      "class": "cart"
+    },
+    "guard": {
+      "name": "황건 잔당",
+      "class": "spear"
+    },
+    "hunter": {
+      "name": "황건 궁병",
+      "class": "bow"
+    },
+    "raider": {
+      "name": "추격 기병",
+      "class": "horse"
+    }
+  },
+  "battles": [
+    {
+      "id": "crossing",
+      "name": "비 내리는 나루",
+      "setting": "후한 말 · 연주 청하진",
+      "limit": 8,
+      "map": [
+        "__^Tg~__^T__",
+        "_g...w..TTg_",
+        "_gTTs~~gTg^_",
+        "gg...~mgg.g_",
+        "rrrrr=rrrrrr",
+        ".gg..~..gTg_",
+        "_ppTg~~TT^__",
+        "__ppTm~gT___",
+        "___^__~_____"
+      ],
+      "heights": [
+        "003210003200",
+        "010000011210",
+        "011010011230",
+        "010000011010",
+        "000000000000",
+        "000000000110",
+        "000120012300",
+        "000120001000",
+        "000300000000"
+      ],
+      "allies": {
+        "leader": "D5",
+        "archer": "C4",
+        "rider": "C2",
+        "healer": "C6",
+        "grain": "B5"
+      },
+      "enemies": [
+        {
+          "actor": "guard",
+          "at": "F5",
+          "ai": "hold"
+        },
+        {
+          "actor": "hunter",
+          "at": "I5",
+          "ai": "hold"
+        }
+      ],
+      "loseOnDeath": [
+        "leader",
+        "grain"
+      ],
+      "win": {
+        "actor": "grain",
+        "at": "L5"
+      },
+      "intro": [
+        [
+          "leader",
+          "조조군이 연주로 들어왔다. 황건 잔당이 흩어지기 전에 이 군량을 강 건너 백성들에게 전해야 한다."
+        ],
+        [
+          "rider",
+          "북쪽 여울은 제가 건너겠습니다. 비가 거세지기 전에 봉화를 올리면 길잡이가 우릴 찾을 겁니다."
+        ],
+        [
+          "archer",
+          "추격병도 불빛을 보겠지. 수레는 다리로만 건널 수 있어. 내가 먼저 길을 열겠다."
+        ]
+      ],
+      "events": [
+        {
+          "id": "signal",
+          "trigger": "interact",
+          "throughRound": 2,
+          "at": "H2",
+          "label": "봉화 점화",
+          "warning": "이번 라운드 적군 단계에 A5에서 추격 기병이 등장합니다. A5가 막히면 A4, A6 순으로 나타납니다. 다음 전투에서 길잡이가 합류합니다.",
+          "once": true,
+          "effects": [
+            {
+              "op": "setFlag",
+              "key": "beacon_lit",
+              "value": true
+            },
+            {
+              "op": "reinforce",
+              "actor": "raider",
+              "at": "A5",
+              "fallback": ["A4", "A6"],
+              "ai": "chase",
+              "when": "nextEnemyStart"
+            }
+          ]
+        }
+      ],
+      "outros": [
+        {
+          "ifFlag": "beacon_lit",
+          "lines": [
+            [
+              "rider",
+              "저기, 강 건너에서 불빛이 두 번 깜박였습니다."
+            ],
+            [
+              "leader",
+              "답신이군. 마중 나올 사람 몫도 덜어 두게."
+            ]
+          ]
+        },
+        {
+          "lines": [
+            [
+              "archer",
+              "무사히 건넜습니다. 곡창으로 가는 길은 아십니까?"
+            ],
+            [
+              "leader",
+              "모른다. 해 뜨기 전에 정찰부터 보내자."
+            ]
+          ]
+        }
+      ],
+      "next": "granary"
+    },
+    {
+      "id": "granary",
+      "level": 2,
+      "name": "닫힌 곡창",
+      "setting": "연주 · 하룻밤의 농성",
+      "limit": 10,
+      "map": [
+        "__^Tg___^___",
+        "_g..rrrrrrrr",
+        "ggr..##G#gg_",
+        "_gr..C.#.mT_",
+        "__rrrrr#rrrg",
+        "_gr..C.#..T_",
+        "ggr..##G#gg_",
+        "_g..rrrrrrrr",
+        "__pTT___Tg__",
+        "___^_____T__"
+      ],
+      "heights": [
+        "003210002000",
+        "010000000000",
+        "101111101110",
+        "010122110010",
+        "000000000000",
+        "010122110010",
+        "101111101110",
+        "010000000000",
+        "000210002100",
+        "000300000100"
+      ],
+      "allies": {
+        "leader": "D3",
+        "archer": "C4",
+        "rider": "D7",
+        "healer": "C6"
+      },
+      "enemies": [
+        {
+          "actor": "guard",
+          "at": "I2",
+          "ai": "raid"
+        },
+        {
+          "actor": "scout",
+          "at": "J8",
+          "ai": "raid"
+        },
+        {
+          "actor": "marauder",
+          "at": "K8",
+          "ai": "raid"
+        }
+      ],
+      "reinforcement": {
+        "flag": "beacon_lit",
+        "actor": "guide",
+        "at": "C3",
+        "open": "H5",
+        "openAs": "G"
+      },
+      "waves": [
+        {
+          "round": 4,
+          "actor": "raider",
+          "at": "L2",
+          "ai": "raid"
+        },
+        {
+          "round": 5,
+          "actor": "ambush",
+          "at": "L8",
+          "ai": "chase"
+        }
+      ],
+      "loseOnDeath": [
+        "leader"
+      ],
+      "win": {
+        "type": "defend",
+        "actor": "leader",
+        "stores": [
+          "E2",
+          "E8"
+        ]
+      },
+      "intro": [
+        [
+          "leader",
+          "조조군이 황건의 항졸을 거둔다지만, 이 골짜기엔 아직 굶주린 패잔병이 많다."
+        ],
+        [
+          "archer",
+          "북창과 남창을 나눠 지켜야 합니다. 적이 창고에서 차례를 마치면 곡식이 타 버립니다."
+        ],
+        [
+          "healer",
+          "열 턴만 버텨 주세요. 두 창고가 모두 남으면 약재까지 챙길 수 있어요."
+        ]
+      ],
+      "events": [],
+      "outros": [
+        {
+          "ifFlag": "both_stores",
+          "lines": [
+            [
+              "healer",
+              "두 창고 모두 무사해요. 남은 약재로 회복약도 한 첩 지었습니다."
+            ],
+            [
+              "guide",
+              "마을 사람들이 청하의 인장을 맡겨 왔습니다. 이제 어느 깃발 아래 설지 정해야겠군요."
+            ]
+          ]
+        },
+        {
+          "lines": [
+            [
+              "archer",
+              "한 창고를 잃었지만 나머지는 지켰습니다. 성으로 갈 양식은 충분합니다."
+            ],
+            [
+              "guide",
+              "청하의 인장을 가져왔습니다. 성문에 이 인장을 보이면 수비대가 따를 겁니다."
+            ]
+          ]
+        }
+      ],
+      "next": "banner"
+    },
+    {
+      "id": "banner",
+      "level": 3,
+      "name": "이름 없는 깃발",
+      "setting": "청하진 · 성 아래 갈림길",
+      "limit": 9,
+      "map": [
+        "___^T_____^___",
+        "__gTgT__^###__",
+        "_ggrrrrrrg#C#_",
+        "_g.r...T..#.#_",
+        "ggrrrrrrrsGrr_",
+        "_g.r...T..#.#_",
+        "__grrrr...###_",
+        "_pp...grgT#___",
+        "__ppg..rrrrr__",
+        "_____mgg______"
+      ],
+      "heights": [
+        "00032000003000",
+        "00121200322200",
+        "01110001122220",
+        "01000012112220",
+        "00000000012220",
+        "01000112112220",
+        "00000000112220",
+        "00000000022000",
+        "00000000000000",
+        "00000000000000"
+      ],
+      "allies": {
+        "leader": "C5",
+        "archer": "C3",
+        "rider": "C7",
+        "healer": "B6",
+        "guide": "B4",
+        "families": "F9",
+        "elders": "E8",
+        "children": "D7"
+      },
+      "enemies": [
+        {
+          "actor": "captain",
+          "at": "K5",
+          "ai": "hold"
+        },
+        {
+          "actor": "hunter",
+          "at": "I4",
+          "ai": "hold"
+        },
+        {
+          "actor": "guard",
+          "at": "G5",
+          "ai": "hold"
+        },
+        {
+          "actor": "raider",
+          "at": "I7",
+          "ai": "chase"
+        },
+        {
+          "actor": "ambush",
+          "at": "J7",
+          "ai": "hold"
+        }
+      ],
+      "loseOnDeath": [
+        "leader"
+      ],
+      "win": {
+        "type": "choice",
+        "actor": "leader",
+        "at": "K5",
+        "exit": "L9",
+        "rescue": [
+          "families",
+          "elders",
+          "children"
+        ]
+      },
+      "intro": [
+        [
+          "guide",
+          "조조군의 사자가 왔습니다. 성문을 장악하면 이곳의 수비를 맡기겠답니다."
+        ],
+        [
+          "healer",
+          "남쪽 길에 아직 세 무리가 남았습니다. 저들을 데리고 떠나면 성을 지킬 수 없어요."
+        ],
+        [
+          "leader",
+          "내가 K5 성문을 밟거나, 세 무리가 모두 L9로 빠져나갈 때까지 싸운다."
+        ]
+      ],
+      "events": [],
+      "outros": [
+        {
+          "ifFlag": "escaped",
+          "lines": [
+            [
+              "healer",
+              "마지막 수레까지 무사합니다. 이제 어디로 가실 건가요?"
+            ],
+            [
+              "leader",
+              "강을 따라가자. 다음 나루에도 길이 필요한 사람이 있겠지."
+            ]
+          ]
+        },
+        {
+          "lines": [
+            [
+              "archer",
+              "성문 위에 우리 군기가 올랐습니다. 조조군의 사자가 기다립니다."
+            ],
+            [
+              "leader",
+              "성문부터 열어라. 성 안팎 누구든 우리 곡창에서 밥을 먹도록."
+            ]
+          ]
+        }
+      ],
+      "next": null
+    }
+  ]
+}
