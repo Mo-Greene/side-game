@@ -188,6 +188,11 @@ func promote(pack_data: Dictionary, id: String, next_class: String) -> bool:
 	if not id in roster or not next_class in pack_data.get("classes", {}):
 		return false
 	roster[id]["class"] = next_class
+	var b = roster[id].get("bonus", {})
+	b["hp"] = int(b.get("hp", 0)) + 4
+	b["atk"] = int(b.get("atk", 0)) + 1
+	b["def"] = int(b.get("def", 0)) + 1
+	roster[id]["bonus"] = b
 	return true
 
 func to_dict() -> Dictionary:

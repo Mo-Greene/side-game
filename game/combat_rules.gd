@@ -113,6 +113,8 @@ static func forecast_detail(p, units: Dictionary, id: String, dest: Vector2i, ta
 		hooks.append("선제반격")
 	if p.has_effect(id, "no_counter"):
 		hooks.append("반격봉쇄")
+	if p.has_effect(id, "armor_pierce"):
+		hooks.append("방어관통")
 	if p.has_effect(id, "always_crit"):
 		hooks.append("필살")
 	if p.has_effect(id, "double_attack"):

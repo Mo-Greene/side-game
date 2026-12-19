@@ -199,5 +199,50 @@ func _initialize():
 		var sp = Pack.new()
 		check(sp.read("res://packs/jojo_pilot/pack.json", stg) == "", "stage loads cleanly: " + stg)
 
+	# 14. Treasure passive effects (auto_exp, mp_regen, hp_regen, armor_pierce), 3-tier class promotion, and procedural BGM/SFX
+	var p3 = Pack.new()
+	check(p3.read("res://packs/jojo_pilot/pack.json") == "", "reload pilot for treasure/promo check")
+	p3.campaign.grant_item("sun_tzu")
+	p3.campaign.grant_item("taiping_scroll")
+	p3.campaign.grant_item("phoenix_armor")
+	p3.campaign.grant_item("sky_piercer")
+	check(p3.campaign.equip(p3.data, "caocao", "sun_tzu"), "equip sun_tzu")
+	check(p3.campaign.equip(p3.data, "guo", "taiping_scroll"), "equip taiping_scroll")
+	check(p3.campaign.equip(p3.data, "xiahou", "phoenix_armor"), "equip phoenix_armor")
+	check(p3.campaign.equip(p3.data, "xiahou", "sky_piercer"), "equip sky_piercer")
+	p3.refresh_stats()
+	var b10 = Battle.new(p3)
+	var caocao_exp0 = p3.campaign.roster.caocao.exp
+	b10.units.guo.mp = 10
+	b10.units.xiahou.hp = 12
+	b10._tick_statuses(false)
+	check(p3.campaign.roster.caocao.exp >= caocao_exp0 + 15, "sun_tzu grants +15 auto EXP at turn start")
+	check(b10.units.guo.mp == 16, "taiping_scroll restores +6 MP at turn start")
+	check(b10.units.xiahou.hp > 12, "phoenix_armor regenerates HP at turn start")
+	var det_pierce = b10.forecast_detail("caocao", Pack.coord("E5"), "spear_e")
+	check("방어관통" in det_pierce.hooks, "azure_blade reports armor_pierce hook")
+	var det_piercer = b10.forecast_detail("xiahou", Pack.coord("E5"), "spear_e")
+	check("연격" in det_piercer.hooks and "반격봉쇄" in det_piercer.hooks, "sky_piercer reports double_attack & no_counter")
+	# 3-tier promotion: horse (tier 1) -> heavy_horse (tier 2) -> tiger_cavalry (tier 3)
+	check(p3.class_tier("horse") == 1 and p3.class_tier("heavy_horse") == 2 and p3.class_tier("tiger_cavalry") == 3, "3-tier class hierarchy")
+	p3.campaign.grant_exp(p3.data, "xiahou", 300) # Lv.4
+	check("heavy_horse" in p3.available_promotions("xiahou"), "Lv.2+ horse unlocks heavy_horse")
+	var bonus_hp_before = int(p3.campaign.roster.xiahou.bonus.hp)
+	check(p3.campaign.promote(p3.data, "xiahou", "heavy_horse"), "promote xiahou to heavy_horse")
+	check(int(p3.campaign.roster.xiahou.bonus.hp) == bonus_hp_before + 4, "promotion grants +4 HP bonus")
+	check("tiger_cavalry" in p3.available_promotions("xiahou"), "Lv.4 heavy_horse unlocks tier-3 tiger_cavalry")
+	check(p3.campaign.promote(p3.data, "xiahou", "tiger_cavalry"), "promote xiahou to tier-3 tiger_cavalry")
+	p3.refresh_stats()
+	check(p3.kind("xiahou") == "tiger_cavalry" and p3.class_tier(p3.kind("xiahou")) == 3, "xiahou promoted to tier-3 tiger_cavalry")
+	# Procedural BGM & new SFX synthesis
+	var SoundScript = load("res://game/sound.gd")
+	var snd = SoundScript.new()
+	snd._ready()
+	for cue_key in ["fire", "water", "cannon", "ploy", "promote", "relic"]:
+		check(cue_key in snd.clips and snd.clips[cue_key] is AudioStreamWAV, "SFX synthesized: " + cue_key)
+	var bgm_wav = snd._make_bgm("march")
+	check(bgm_wav is AudioStreamWAV and bgm_wav.loop_mode == AudioStreamWAV.LOOP_FORWARD and bgm_wav.data.size() > 10000, "procedural BGM loop synthesized")
+	snd.free()
+
 	print("JoJo Rules: ", checks, " checks, ", failed, " failures")
 	quit(1 if failed else 0)

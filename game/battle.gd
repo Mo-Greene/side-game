@@ -190,6 +190,28 @@ func _tick_statuses(for_enemy: bool):
 				var actual = mini(gain, max_hp - u.hp)
 				u.hp += actual
 				note("%s %s 회복 +%d" % [name_of(id), p.terrain(u.pos).name, actual])
+		if p.kind(id) != "cart":
+			var st = p.stats(id)
+			if p.has_effect(id, "hp_regen") and u.hp < int(st.hp):
+				var rg = maxi(4, int(round(float(st.hp) * 0.15)))
+				var actual_rg = mini(rg, int(st.hp) - u.hp)
+				u.hp += actual_rg
+				note("%s 보물 · 체력 회복 +%d" % [name_of(id), actual_rg])
+			if p.has_effect(id, "mp_regen"):
+				var max_mp = int(st.get("mp", 16))
+				var cur_mp = int(u.get("mp", 0))
+				if cur_mp < max_mp:
+					var mp_gain = mini(6, max_mp - cur_mp)
+					u.mp = cur_mp + mp_gain
+					note("%s 보물 · MP 회복 +%d" % [name_of(id), mp_gain])
+			if not for_enemy and p.has_effect(id, "auto_exp"):
+				var exp_res = p.campaign.grant_exp(p.data, id, 15)
+				if exp_res.leveled_up:
+					p.refresh_stats()
+					u.hp = mini(int(p.stats(id).hp), u.hp + 3)
+					note("%s 손자병법서 · 레벨 업! Lv.%d" % [name_of(id), exp_res.level])
+				else:
+					note("%s 손자병법서 · EXP +15" % name_of(id))
 
 func name_of(id):
 	return p.data.actors[id].name

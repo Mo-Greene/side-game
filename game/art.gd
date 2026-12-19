@@ -120,7 +120,7 @@ static func _draw_warrior(im: Image, pal: Dictionary, x0: int, y0: int, pose: St
 	_paint(im, torso, x0 + signi(lean), y0 + 8 + crouch, pal)
 	_paint(im, legs, x0, y0 + 20 + crouch, pal)
 
-static func unit(kind, enemy, pose="idle"):
+static func unit(kind, enemy, pose="idle", tier=1):
 	var im = Image.create(48, 48, false, Image.FORMAT_RGBA8)
 	# Classic KOEI 16-bit palette: deep Wei navy vs warm crimson/ochre enemy, realistic steel & leather.
 	var pal = {
@@ -132,6 +132,12 @@ static func unit(kind, enemy, pose="idle"):
 		pal.merge({"c": "9e351c", "l": "d66b38", "s": "4a2015", "r": "d9a13b", "g": "cfa042"}, true)
 	if kind == "medic":
 		pal.merge({"c": "d8d0bc", "l": "f2ecdc", "s": "7d7564", "g": "b59246", "r": "3c6c8c" if not enemy else "8c2f24"}, true)
+	if tier >= 2:
+		pal["g"] = "f2cd60"
+		pal["l"] = "7eb2ec" if not enemy and kind != "medic" else ("f08c4b" if enemy else "fff8e6")
+	if tier >= 3:
+		pal["g"] = "ffe484"
+		pal["r"] = "e03b2a" if not enemy else "ffd257"
 	var armed = pose not in ["ready", "strike", "cast"]
 	if kind == "cart":
 		var w = WAGON.duplicate()
@@ -231,6 +237,34 @@ static func unit(kind, enemy, pose="idle"):
 				"  kggk  ",
 				"   kk   "
 			], 9, 24, pal)
+	# Promoted class insignia: crimson/gold helmet crest (tier 2+) & golden cape/crown (tier 3)
+	if kind != "cart" and tier >= 2:
+		var hy = 2 if kind == "horse" else 11
+		var lean = {"ready": -1, "hurt": -2, "strike": 2, "cast": 1}.get(pose, 0)
+		var crouch = int(pose in ["ready", "hurt", "push"])
+		_paint(im, [
+			"  krrk ",
+			" krggrk",
+			"  kggk "
+		], 19 + lean, hy + crouch, pal)
+		if tier >= 3:
+			_paint(im, [
+				" kggggk",
+				"krgmmgrk",
+				" kggggk"
+			], 19 + lean, hy - 1 + crouch, pal)
+			_paint(im, [
+				"kggk",
+				"krrk",
+				"krrk",
+				"kggk"
+			], 12 + lean, hy + 12 + crouch, pal)
+	elif kind == "cart" and tier >= 2:
+		_paint(im, [
+			" kggggk ",
+			"kgrrrrgk",
+			" kggggk "
+		], 20, 16, pal)
 	return ImageTexture.create_from_image(im)
 
 # Deterministic 2D hash noise for realistic Koei-style organic dithered grass/dirt/forest tiles.

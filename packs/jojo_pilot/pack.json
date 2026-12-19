@@ -7,7 +7,7 @@
   "startGold": 500,
   "startAlignment": 0,
   "startInventory": ["red_hare", "silk_robe", "bean"],
-  "shop": ["bean", "herb", "silk_robe"],
+  "shop": ["bean", "herb", "silk_robe", "sun_tzu", "taiping_scroll", "phoenix_armor"],
   "rules": {
     "zoc": true,
     "zoc_exit_allowed": true,
@@ -64,6 +64,7 @@
       "move": 1,
       "effects": ["ignore_zoc", "canto"],
       "desc": "이동+1 · ZoC 돌파 · 재이동",
+      "hint": "초기 군영 보관함 보유",
       "comment": "하루에 천 리를 달린다는 명마. 적의 저지선을 돌파하고 행동 후 재이동한다."
     },
     "azure_blade": {
@@ -72,15 +73,18 @@
       "atk": 3,
       "effects": ["armor_pierce", "first_strike"],
       "desc": "공격+3 · 선제반격 · 방어관통",
-      "comment": "철을 진흙처럼 벤다는 조조의 보검. 적의 공격을 읽고 먼저 칼을 뻗는다."
+      "hint": "조조 기본 장착 무기",
+      "comment": "철을 진흙처럼 벤다는 조조의 보검. 적의 방어를 뚫고 먼저 칼을 뻗는다."
     },
     "silk_robe": {
       "name": "학창의",
       "slot": "armor",
       "def": 2,
       "mp": 6,
+      "price": 260,
       "effects": ["mp_shield"],
       "desc": "방어+2 · MP+6 · MP방어",
+      "hint": "초기 보유 · 군영 상점 판매",
       "comment": "명사들이 걸치는 흰 도포. 정신력으로 피해의 절반을 받아낸다."
     },
     "jade_seal": {
@@ -89,7 +93,48 @@
       "luk": 12,
       "effects": ["always_crit"],
       "desc": "운+12 · 확정 치명타",
+      "hint": "제1전 복양 나루 · 진궁 설전(패도 선택) 획득",
       "comment": "수명어천 기수영창. 지닌 자의 모든 일격이 치명타로 적중한다."
+    },
+    "sun_tzu": {
+      "name": "손자병법서",
+      "slot": "relic",
+      "wis": 3,
+      "price": 360,
+      "effects": ["auto_exp"],
+      "desc": "지력+3 · 매 턴 EXP+15",
+      "hint": "군영 상점 구매",
+      "comment": "지피지기 백전불태. 지닌 장수는 매 턴 스스로 병법을 깨우쳐 경험치를 얻는다."
+    },
+    "taiping_scroll": {
+      "name": "태평요술서",
+      "slot": "relic",
+      "mp": 10,
+      "price": 340,
+      "effects": ["mp_regen"],
+      "desc": "MP+10 · 매 턴 MP+6 회복",
+      "hint": "군영 상점 구매",
+      "comment": "풍우를 부르고 기력을 되살리는 비서. 매 턴 정신력이 자연 회복된다."
+    },
+    "sky_piercer": {
+      "name": "방천화극",
+      "slot": "weapon",
+      "atk": 5,
+      "effects": ["double_attack", "no_counter"],
+      "desc": "공격+5 · 연격+40% · 반격봉쇄",
+      "hint": "제2전 복양성 야습 · 전위·여포 일기토 보상",
+      "comment": "천하무쌍의 장병기. 압도적인 사거리와 연타로 적의 반격을 봉쇄한다."
+    },
+    "phoenix_armor": {
+      "name": "봉황우의",
+      "slot": "armor",
+      "def": 4,
+      "hp": 6,
+      "price": 420,
+      "effects": ["hp_regen"],
+      "desc": "방어+4 · 체력+6 · 매 턴 HP 15% 회복",
+      "hint": "군영 상점 구매 · 제5전 오소 방화 노획",
+      "comment": "봉황의 깃을 엮은 명갑. 매 턴 아군의 상처를 스스로 치유한다."
     },
     "bean": {
       "name": "회복용 콩",
@@ -158,22 +203,33 @@
     "strategist": {"name": "임기응변", "effects": ["sure_hit"]}
   },
   "classes": {
-    "lord": {"name": "군주", "group": "lord", "visual": "spear", "pattern": "surround", "hp": 36, "mp": 22, "atk": 13, "def": 6, "move": 4, "range": [1, 1], "skills": ["rally"], "promoteLevel": 3, "promotesTo": ["emperor"]},
-    "emperor": {"name": "영웅", "group": "lord", "visual": "spear", "pattern": "surround", "hp": 42, "mp": 28, "atk": 16, "def": 8, "move": 4, "range": [1, 1], "skills": ["rally", "fire_ploy"]},
-    "spear": {"name": "보병", "group": "infantry", "visual": "spear", "hp": 34, "mp": 14, "atk": 12, "def": 6, "move": 3, "range": [1, 1], "skills": ["rally"], "promoteLevel": 2, "promotesTo": ["heavy_spear"]},
-    "heavy_spear": {"name": "중보병", "group": "infantry", "visual": "spear", "pattern": "line", "hp": 40, "mp": 16, "atk": 14, "def": 9, "move": 3, "range": [1, 2], "skills": ["rally"]},
-    "bow": {"name": "궁병", "group": "archer", "visual": "bow", "hp": 24, "mp": 14, "atk": 11, "def": 2, "move": 3, "range": [2, 3], "skills": ["fire_ploy"], "promoteLevel": 2, "promotesTo": ["crossbow"]},
-    "crossbow": {"name": "연노병", "group": "archer", "visual": "bow", "hp": 28, "mp": 18, "atk": 14, "def": 4, "move": 3, "range": [2, 4], "skills": ["fire_ploy"]},
-    "horse": {"name": "기병", "group": "cavalry", "visual": "horse", "hp": 30, "mp": 14, "atk": 14, "def": 4, "move": 5, "range": [1, 1], "skills": [], "promoteLevel": 2, "promotesTo": ["heavy_horse"]},
-    "heavy_horse": {"name": "중기병", "group": "cavalry", "visual": "horse", "hp": 36, "mp": 16, "atk": 17, "def": 6, "move": 5, "range": [1, 1], "skills": []},
-    "horsearcher": {"name": "궁기병", "group": "archer", "visual": "horse", "hp": 26, "mp": 14, "atk": 12, "def": 3, "move": 5, "range": [2, 2], "skills": []},
-    "martial": {"name": "무도가", "group": "martial", "visual": "spear", "pattern": "surround", "hp": 32, "mp": 12, "atk": 15, "def": 4, "move": 4, "range": [1, 1], "traits": ["double_attack"], "skills": []},
-    "catapult": {"name": "포차", "group": "siege", "visual": "cart", "noMoveAttack": true, "splash": true, "traits": ["no_zoc"], "hp": 24, "mp": 0, "atk": 18, "def": 2, "move": 2, "range": [3, 4], "skills": []},
-    "strategist": {"name": "책사", "group": "mage", "visual": "medic", "hp": 22, "mp": 32, "atk": 6, "def": 3, "move": 3, "range": [1, 1], "skills": ["fire_ploy", "water_ploy", "bamboozle", "scout_flare"]},
-    "medic": {"name": "풍수사", "group": "support", "visual": "medic", "hp": 24, "mp": 28, "atk": 7, "def": 3, "move": 3, "range": [1, 1], "skills": ["heal", "bamboozle"]},
-    "bandit": {"name": "산적", "group": "bandit", "visual": "spear", "hp": 32, "mp": 10, "atk": 13, "def": 4, "move": 4, "range": [1, 1], "skills": []},
-    "marine": {"name": "수병", "group": "marine", "visual": "spear", "hp": 32, "mp": 16, "atk": 12, "def": 5, "move": 4, "range": [1, 1], "skills": ["water_ploy"]},
-    "cart": {"name": "수송대", "group": "cart", "visual": "cart", "hp": 26, "mp": 0, "atk": 0, "def": 2, "move": 3, "range": null}
+    "lord": {"name": "군주", "tier": 1, "group": "lord", "visual": "spear", "pattern": "surround", "hp": 36, "mp": 22, "atk": 13, "def": 6, "move": 4, "range": [1, 1], "skills": ["rally"], "promoteLevel": 3, "promotesTo": ["emperor"]},
+    "emperor": {"name": "영웅", "tier": 2, "group": "lord", "visual": "spear", "pattern": "surround", "hp": 42, "mp": 28, "atk": 16, "def": 8, "move": 4, "range": [1, 1], "skills": ["rally", "fire_ploy"], "promoteLevel": 5, "promotesTo": ["hegemon"]},
+    "hegemon": {"name": "패왕", "tier": 3, "group": "lord", "visual": "spear", "pattern": "surround", "hp": 48, "mp": 34, "atk": 19, "def": 10, "move": 5, "range": [1, 1], "skills": ["rally", "fire_ploy", "scout_flare"]},
+    "spear": {"name": "보병", "tier": 1, "group": "infantry", "visual": "spear", "hp": 34, "mp": 14, "atk": 12, "def": 6, "move": 3, "range": [1, 1], "skills": ["rally"], "promoteLevel": 2, "promotesTo": ["heavy_spear"]},
+    "heavy_spear": {"name": "중보병", "tier": 2, "group": "infantry", "visual": "spear", "pattern": "line", "hp": 40, "mp": 16, "atk": 14, "def": 9, "move": 3, "range": [1, 2], "skills": ["rally"], "promoteLevel": 4, "promotesTo": ["royal_guard"]},
+    "royal_guard": {"name": "친위보병", "tier": 3, "group": "infantry", "visual": "spear", "pattern": "line", "hp": 46, "mp": 18, "atk": 17, "def": 12, "move": 3, "range": [1, 2], "skills": ["rally"]},
+    "bow": {"name": "궁병", "tier": 1, "group": "archer", "visual": "bow", "hp": 24, "mp": 14, "atk": 11, "def": 2, "move": 3, "range": [2, 3], "skills": ["fire_ploy"], "promoteLevel": 2, "promotesTo": ["crossbow"]},
+    "crossbow": {"name": "연노병", "tier": 2, "group": "archer", "visual": "bow", "hp": 28, "mp": 18, "atk": 14, "def": 4, "move": 3, "range": [2, 4], "skills": ["fire_ploy"], "promoteLevel": 4, "promotesTo": ["master_archer"]},
+    "master_archer": {"name": "신궁", "tier": 3, "group": "archer", "visual": "bow", "hp": 32, "mp": 22, "atk": 17, "def": 5, "move": 4, "range": [2, 4], "traits": ["high_crit"], "skills": ["fire_ploy", "scout_flare"]},
+    "horse": {"name": "기병", "tier": 1, "group": "cavalry", "visual": "horse", "hp": 30, "mp": 14, "atk": 14, "def": 4, "move": 5, "range": [1, 1], "skills": [], "promoteLevel": 2, "promotesTo": ["heavy_horse"]},
+    "heavy_horse": {"name": "중기병", "tier": 2, "group": "cavalry", "visual": "horse", "hp": 36, "mp": 16, "atk": 17, "def": 6, "move": 5, "range": [1, 1], "skills": [], "promoteLevel": 4, "promotesTo": ["tiger_cavalry"]},
+    "tiger_cavalry": {"name": "호표기", "tier": 3, "group": "cavalry", "visual": "horse", "hp": 42, "mp": 18, "atk": 20, "def": 8, "move": 5, "range": [1, 1], "traits": ["double_attack"], "skills": ["rally"]},
+    "horsearcher": {"name": "궁기병", "tier": 1, "group": "archer", "visual": "horse", "hp": 26, "mp": 14, "atk": 12, "def": 3, "move": 5, "range": [2, 2], "skills": []},
+    "martial": {"name": "무도가", "tier": 1, "group": "martial", "visual": "spear", "pattern": "surround", "hp": 32, "mp": 12, "atk": 15, "def": 4, "move": 4, "range": [1, 1], "traits": ["double_attack"], "skills": [], "promoteLevel": 3, "promotesTo": ["champion"]},
+    "champion": {"name": "무신", "tier": 2, "group": "martial", "visual": "spear", "pattern": "surround", "hp": 38, "mp": 14, "atk": 19, "def": 6, "move": 4, "range": [1, 1], "traits": ["double_attack", "first_strike"], "skills": []},
+    "catapult": {"name": "포차", "tier": 1, "group": "siege", "visual": "cart", "noMoveAttack": true, "splash": true, "traits": ["no_zoc"], "hp": 24, "mp": 0, "atk": 18, "def": 2, "move": 2, "range": [3, 4], "skills": [], "promoteLevel": 3, "promotesTo": ["thunder_cart"]},
+    "thunder_cart": {"name": "벽력차", "tier": 2, "group": "siege", "visual": "cart", "noMoveAttack": true, "splash": true, "traits": ["no_zoc"], "hp": 30, "mp": 0, "atk": 22, "def": 4, "move": 2, "range": [3, 5], "skills": []},
+    "strategist": {"name": "책사", "tier": 1, "group": "mage", "visual": "medic", "hp": 22, "mp": 32, "atk": 6, "def": 3, "move": 3, "range": [1, 1], "skills": ["fire_ploy", "water_ploy", "bamboozle", "scout_flare"], "promoteLevel": 2, "promotesTo": ["grand_advisor"]},
+    "grand_advisor": {"name": "군사", "tier": 2, "group": "mage", "visual": "medic", "hp": 26, "mp": 38, "atk": 8, "def": 4, "move": 3, "range": [1, 1], "skills": ["fire_ploy", "water_ploy", "bamboozle", "scout_flare"], "promoteLevel": 4, "promotesTo": ["grand_commander"]},
+    "grand_commander": {"name": "대도독", "tier": 3, "group": "mage", "visual": "medic", "hp": 32, "mp": 46, "atk": 10, "def": 6, "move": 4, "range": [1, 1], "skills": ["fire_ploy", "water_ploy", "bamboozle", "scout_flare"]},
+    "medic": {"name": "풍수사", "tier": 1, "group": "support", "visual": "medic", "hp": 24, "mp": 28, "atk": 7, "def": 3, "move": 3, "range": [1, 1], "skills": ["heal", "bamboozle"], "promoteLevel": 2, "promotesTo": ["taoist"]},
+    "taoist": {"name": "도사", "tier": 2, "group": "support", "visual": "medic", "hp": 28, "mp": 34, "atk": 9, "def": 5, "move": 3, "range": [1, 1], "skills": ["heal", "rally", "bamboozle", "scout_flare"], "promoteLevel": 4, "promotesTo": ["sage"]},
+    "sage": {"name": "선인", "tier": 3, "group": "support", "visual": "medic", "hp": 34, "mp": 42, "atk": 11, "def": 7, "move": 4, "range": [1, 1], "skills": ["heal", "rally", "bamboozle", "scout_flare"]},
+    "bandit": {"name": "산적", "tier": 1, "group": "bandit", "visual": "spear", "hp": 32, "mp": 10, "atk": 13, "def": 4, "move": 4, "range": [1, 1], "skills": []},
+    "marine": {"name": "수병", "tier": 1, "group": "marine", "visual": "spear", "hp": 32, "mp": 16, "atk": 12, "def": 5, "move": 4, "range": [1, 1], "skills": ["water_ploy"], "promoteLevel": 3, "promotesTo": ["admiral"]},
+    "admiral": {"name": "수군도독", "tier": 2, "group": "marine", "visual": "spear", "hp": 38, "mp": 22, "atk": 15, "def": 7, "move": 4, "range": [1, 1], "skills": ["water_ploy", "rally"]},
+    "cart": {"name": "수송대", "tier": 1, "group": "cart", "visual": "cart", "hp": 26, "mp": 0, "atk": 0, "def": 2, "move": 3, "range": null}
   },
   "actors": {
     "caocao": {
@@ -609,12 +665,13 @@
             {
               "label": "쌍극으로 정면 격돌해 여포의 기세를 꺾는다.",
               "tone": "duel",
-              "hint": "여포 혼란(2턴) · 전위 공격 상승(3턴)",
+              "hint": "여포 혼란(2턴) · 전위 공격 상승 · 보물 방천화극 획득",
               "cutin": {"actor": "dianwei", "tag": "duel", "line": "물러서지 않는다! 주군의 길은 내가 연다!"},
-              "note": "일기토 격돌 · 여포 동요 & 전위 기세 상승",
+              "note": "일기토 격돌 · 여포 동요 & 보물 방천화극 획득",
               "effects": [
                 {"op": "applyStatus", "actor": "lvbu", "status": "confused", "turns": 2},
                 {"op": "applyStatus", "actor": "dianwei", "status": "atk_up", "turns": 3},
+                {"op": "grantItem", "item": "sky_piercer"},
                 {"op": "setFlag", "key": "lvbu_duel", "value": true}
               ]
             }
@@ -917,7 +974,8 @@
             {"op": "setFlag", "key": "wuchao_burned", "value": true},
             {"op": "applyStatus", "actor": "yuanshao", "status": "def_down", "turns": 3},
             {"op": "applyStatus", "actor": "zhanghe", "status": "def_down", "turns": 3},
-            {"op": "applyStatus", "actor": "yanliang", "status": "confused", "turns": 2}
+            {"op": "applyStatus", "actor": "yanliang", "status": "confused", "turns": 2},
+            {"op": "grantItem", "item": "phoenix_armor"}
           ]
         }
       ],

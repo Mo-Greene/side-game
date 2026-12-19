@@ -109,7 +109,9 @@ func init_canvas():
 	for kind in NAMES:
 		for prefix in ["a","e"]:
 			for pose in Art.POSES:
-				sprites[prefix+kind+pose] = Art.unit(kind,prefix=="e",pose)
+				sprites[prefix+kind+pose] = Art.unit(kind,prefix=="e",pose,1)
+				sprites[prefix+kind+pose+"2"] = Art.unit(kind,prefix=="e",pose,2)
+				sprites[prefix+kind+pose+"3"] = Art.unit(kind,prefix=="e",pose,3)
 	for symbol in [".","~","w","=","T","p","r","s"]:
 		for i in 6:
 			tiles[symbol+str(i)] = Art.tile(symbol,i)
@@ -280,9 +282,11 @@ func _paint_cell(v,color,inset=0.0,border=0.0,layer=null):
 		layer.draw_polyline(points,color,border)
 
 func sprite(id,center,side,done=false,pose="idle",modulate_color=Color.WHITE,facing=null):
-	var vis = pack.class_visual(pack.kind(id))
+	var k = pack.kind(id)
+	var vis = pack.class_visual(k)
+	var tier = pack.class_tier(k)
 	var enemy = visible_units()[id].ai!=""
-	var key = ("e" if enemy else "a") + vis + pose
+	var key = ("e" if enemy else "a") + vis + pose + ("" if tier <= 1 else str(tier))
 	var r = Rect2(center-Vector2.ONE*side/2.0,Vector2.ONE*side)
 	var flip = enemy if facing==null else facing
 	if flip:

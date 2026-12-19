@@ -265,6 +265,9 @@ func class_visual(kind_id: String) -> String:
 func class_group(kind_id: String) -> String:
 	return str(class_info(kind_id).get("group", kind_id))
 
+func class_tier(kind_id: String) -> int:
+	return clampi(int(class_info(kind_id).get("tier", 1)), 1, 3)
+
 func matchup_multiplier(attacker_id: String, defender_id: String) -> float:
 	if not is_v2():
 		return 1.0

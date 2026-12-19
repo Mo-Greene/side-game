@@ -77,10 +77,15 @@ func start(data, prepare_camp = false):
 		if not archive.save(b, "camp"):
 			tell("군영을 저장하지 못했습니다.")
 	var track = str(pack.battle.get("bgm", ""))
-	if not track.is_empty():
-		sound.play_bgm(pack.bgm(track))
+	var ext_bgm = pack.bgm(track) if not track.is_empty() else null
+	if ext_bgm != null:
+		sound.play_bgm(ext_bgm)
+	elif prepare_camp:
+		sound.play_theme("camp")
+	elif pack.battle.id in ["puyang_night", "guandu_clash"]:
+		sound.play_theme("boss")
 	else:
-		sound.stop_bgm()
+		sound.play_theme("march")
 	queue_redraw()
 
 func set_dialogue(lines):
@@ -224,8 +229,8 @@ func board_click(v):
 	else:
 		clear_selection()
 
-func play_order(view, path, what):
-	view.resolve(b, path, what)
+func play_order(view, path, what, skill_id = ""):
+	view.resolve(b, path, what, skill_id)
 	var queued_cutins = b.state.pop_cutins()
 	if not reduced and not queued_cutins.is_empty():
 		cutin_view.trigger(queued_cutins)
@@ -265,6 +270,7 @@ func finish_order():
 		queue_redraw()
 		return
 	if b.outcome != "":
+		sound.stop_bgm()
 		sound.cue("win" if b.outcome == "win" else "lose")
 		if b.outcome == "win" and not archive.save(b, "auto"):
 			tell("전투 결과 저장 실패")
@@ -278,12 +284,13 @@ func commit():
 	var view = Playback.new(b, selected)
 	var path = Battle.route(reach.prev, dest)
 	var what = action
+	var skill_arg = target if what == "skill" else ""
 	if not b.act(selected, dest, action, target):
 		tell("지금 실행할 수 없는 행동입니다.")
 		clear_selection()
 		return
 	clear_selection()
-	play_order(view, path, what)
+	play_order(view, path, what, skill_arg)
 
 func update_threat():
 	threat.clear()
@@ -493,6 +500,7 @@ func click(id):
 			cutin_view.trigger(new_cutins)
 		modal = ""
 		if b.outcome != "":
+			sound.stop_bgm()
 			sound.cue("win" if b.outcome == "win" else "lose")
 			if b.outcome == "win" and not archive.save(b, "auto"):
 				tell("전투 결과 저장 실패")
@@ -573,6 +581,8 @@ func click(id):
 			sound.silence()
 			if not sound.enabled:
 				sound.stop_bgm()
+			else:
+				sound.resume_bgm()
 			sound.cue("pick")
 		"wait":
 			action = "wait"

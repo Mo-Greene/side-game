@@ -7,12 +7,18 @@ const Battle = preload("res://game/battle.gd")
 var camp_id = ""
 var reposition = false
 var roster_page = 0
+var shop_page = 0
+var codex_page = 0
+var gear_page = 0
 var show_codex = false
 var camp_tab = "roster" # "roster", "shop", "codex"
 
 func reset(host):
 	reposition = false
 	roster_page = 0
+	shop_page = 0
+	codex_page = 0
+	gear_page = 0
 	show_codex = false
 	camp_tab = "roster"
 	camp_id = host.pack.loadout.order.front() if not host.pack.loadout.order.is_empty() else ""
@@ -32,7 +38,19 @@ func edit(host, key: String) -> bool:
 		reposition = not reposition
 		return true
 	if key == "roster":
-		roster_page = (roster_page + 1) % ceili(order.size() / 5.0)
+		roster_page = (roster_page + 1) % maxi(1, ceili(order.size() / 5.0))
+		return true
+	if key == "shop_page":
+		var stock = host.pack.data.get("shop", [])
+		shop_page = (shop_page + 1) % maxi(1, ceili(stock.size() / 5.0))
+		return true
+	if key == "codex_page":
+		var relics = _relic_ids(host)
+		codex_page = (codex_page + 1) % maxi(1, ceili(relics.size() / 5.0))
+		return true
+	if key == "gear_page":
+		var usable = _usable_gear_ids(host)
+		gear_page = (gear_page + 1) % maxi(1, ceili(usable.size() / 3.0))
 		return true
 	if key.begins_with("officer:"):
 		var other = key.trim_prefix("officer:")
@@ -49,6 +67,9 @@ func edit(host, key: String) -> bool:
 		if not host.pack.campaign.buy_item(host.pack.data, buy_id):
 			return false
 		data["campaign"] = host.pack.campaign.to_dict()
+		var item_name = str(host.pack.item_table().get(buy_id, {}).get("name", buy_id))
+		host.sound.cue("relic")
+		host.tell(item_name + " 구매 완료")
 	elif key.begins_with("v2promote:"):
 		var next_cls = key.trim_prefix("v2promote:")
 		if not next_cls in host.pack.available_promotions(camp_id):
@@ -56,11 +77,14 @@ func edit(host, key: String) -> bool:
 		if not host.pack.campaign.promote(host.pack.data, camp_id, next_cls):
 			return false
 		data["campaign"] = host.pack.campaign.to_dict()
+		host.sound.cue("promote")
+		host.tell("%s → %s 승급 완료! (HP+4 공격+1 방어+1)" % [host.b.name_of(camp_id), host.pack.class_name_of(next_cls)])
 	elif key.begins_with("v2gear:"):
 		var item_id = key.trim_prefix("v2gear:")
 		if not host.pack.campaign.equip(host.pack.data, camp_id, item_id):
 			return false
 		data["campaign"] = host.pack.campaign.to_dict()
+		host.sound.cue("pick")
 	elif key.begins_with("gear:"):
 		var item = key.trim_prefix("gear:")
 		var old = data.gear.find_key(item)
@@ -124,19 +148,42 @@ func draw(host):
 	host.txt("출진 전 장비와 배치는 자동으로 저장됩니다.", 350, 790, 19, host.MUTED, 609)
 	host.button("deploy", "출진   ›", 1040, 756, 229, 50, true)
 
+func _relic_ids(host) -> Array:
+	var items = host.pack.item_table()
+	var out = []
+	for item_id in items:
+		if str(items[item_id].get("slot", "")) != "consumable":
+			out.append(item_id)
+	return out
+
+func _usable_gear_ids(host) -> Array:
+	var items = host.pack.item_table()
+	var out = []
+	for item_id in items:
+		if str(items[item_id].get("slot", "")) == "consumable":
+			continue
+		if item_id in host.pack.campaign.inventory or host.pack.campaign.find_owner(item_id) != "":
+			out.append(item_id)
+	return out
+
 func _draw_shop(host):
 	var items = host.pack.item_table()
 	var stock = host.pack.data.get("shop", [])
 	var gold = host.pack.campaign.gold
+	var pages = maxi(1, ceili(stock.size() / 5.0))
+	shop_page = clampi(shop_page, 0, pages - 1)
 	host.txt("군영 상점  ·  보유 군자금 %d금" % gold, 169, 255, 22, host.GOLD, 600, 0, host.bold)
-	for i in mini(5, stock.size()):
-		var item_id = str(stock[i])
+	if pages > 1:
+		host.button("shop_page", "다음 목록 (%d/%d)" % [shop_page + 1, pages], 1086, 226, 182, 38)
+	var start = shop_page * 5
+	for idx in mini(5, stock.size() - start):
+		var item_id = str(stock[start + idx])
 		if not item_id in items:
 			continue
 		var it = items[item_id]
 		var price = int(it.get("price", 0))
-		var owned = host.pack.campaign.inventory.count(item_id)
-		var y = 278 + i * 86
+		var owned = host.pack.campaign.inventory.count(item_id) + (1 if not host.pack.campaign.find_owner(item_id).is_empty() else 0)
+		var y = 278 + idx * 86
 		host.panel(168, y, 1100, 76, host.PANEL_ALT, host.BRONZE, false)
 		host.txt("%s  (보유 %d)" % [str(it.get("name", item_id)), owned], 188, y + 32, 20, host.PAPER, 460, 0, host.bold)
 		host.txt(str(it.get("desc", it.get("comment", ""))), 188, y + 60, 17, host.MUTED, 760)
@@ -144,22 +191,27 @@ func _draw_shop(host):
 
 func _draw_codex(host):
 	var items = host.pack.item_table()
-	var unlocked = host.pack.campaign.codex
-	host.txt("보물 도감  ·  해금 %d / %d" % [unlocked.size(), items.size()], 169, 255, 22, host.GOLD, 520, 0, host.title)
-	var i = 0
-	for item_id in items:
-		if i >= 5:
-			break
+	var relics = _relic_ids(host)
+	var unlocked = host.pack.campaign.codex.filter(func(x): return x in relics)
+	var pages = maxi(1, ceili(relics.size() / 5.0))
+	codex_page = clampi(codex_page, 0, pages - 1)
+	host.txt("보물 도감  ·  수집 %d / %d" % [unlocked.size(), relics.size()], 169, 255, 22, host.GOLD, 520, 0, host.title)
+	if pages > 1:
+		host.button("codex_page", "다음 페이지 (%d/%d)" % [codex_page + 1, pages], 1068, 226, 200, 38)
+	var start = codex_page * 5
+	for idx in mini(5, relics.size() - start):
+		var item_id = relics[start + idx]
 		var it = items[item_id]
 		var found = item_id in unlocked
-		var y = 278 + i * 86
+		var y = 278 + idx * 86
 		host.panel(168, y, 1100, 76, host.PANEL_ALT if found else host.INK, host.GOLD if found else host.EDGE, false)
 		var slot_names = {"weapon": "무기", "armor": "방어구", "relic": "보물"}
 		var title_s = "[%s] %s" % [slot_names.get(it.get("slot", "relic"), "보물"), str(it.get("name", item_id)) if found else "??? (미획득)"]
-		host.txt(title_s, 188, y + 32, 20, host.GOLD if found else host.MUTED, 460, 0, host.bold)
-		var comment = str(it.get("comment", it.get("desc", ""))) if found else "전장에서 조건을 달성해 획득하세요."
+		host.txt(title_s, 188, y + 31, 20, host.GOLD if found else host.MUTED, 440, 0, host.bold)
+		if found:
+			host.txt(str(it.get("desc", "")), 640, y + 31, 17, host.JADE, 608, 2, host.bold)
+		var comment = str(it.get("comment", it.get("desc", ""))) if found else ("획득처  ·  " + str(it.get("hint", "전장에서 조건을 달성해 획득하세요.")))
 		host.txt(comment, 188, y + 60, 17, host.PAPER if found else host.MUTED, 1050)
-		i += 1
 
 func _draw_roster_and_detail(host):
 	host.txt("교대할 장수를 선택하세요" if reposition else "출진 명단    /    배치 위치", 169, 259, 20, host.GOLD, 365, 0, host.bold)
@@ -170,7 +222,8 @@ func _draw_roster_and_detail(host):
 		host.button("officer:" + id, "", 168, y, 342, 70, id == camp_id)
 		host.portrait(id, Rect2(176, y + 5, 60, 60))
 		var color = Color("fff3d4") if id == camp_id else host.PAPER
-		host.txt(host.b.name_of(id), 248, y + 43, 22, color, 110, 0, host.bold)
+		var can_promo = host.pack.is_v2() and not host.pack.available_promotions(id).is_empty()
+		host.txt(host.b.name_of(id) + (" ★" if can_promo else ""), 248, y + 43, 22, host.GOLD if can_promo else color, 110, 0, host.bold)
 		host.txt(host.pack.class_name_of(host.pack.kind(id)), 358, y + 42, 18, color, 82)
 		host.txt(host.pack.battle.allies[id], 440, y + 43, 20, color, 62, 1, host.bold)
 	if data.order.size() > 5:
@@ -221,15 +274,15 @@ func _draw_v2_detail(host, id: String, s: Dictionary):
 		host.panel(x, 482, 222, 60, host.PANEL_ALT, host.BRONZE, false)
 		host.txt(sl_header, x + 12, 504, 14, host.GOLD if not eq_id.is_empty() else host.MUTED, 198)
 		host.txt(eq_name, x + 12, 530, 18, host.PAPER if not eq_id.is_empty() else host.MUTED, 198, 0, host.bold)
-	host.txt("보유 장비 및 보물", 556, 578, 18, host.GOLD, 690, 0, host.bold)
-	var all_usable = []
-	for item_id in items_def:
-		if str(items_def[item_id].get("slot", "")) == "consumable":
-			continue
-		if item_id in host.pack.campaign.inventory or host.pack.campaign.find_owner(item_id) != "":
-			all_usable.append(item_id)
-	for i in mini(3, all_usable.size()):
-		var item_id = all_usable[i]
+	var all_usable = _usable_gear_ids(host)
+	var gpages = maxi(1, ceili(all_usable.size() / 3.0))
+	gear_page = clampi(gear_page, 0, gpages - 1)
+	host.txt("보유 장비 및 보물 (%d종)" % all_usable.size(), 556, 578, 18, host.GOLD, 480, 0, host.bold)
+	if gpages > 1:
+		host.button("gear_page", "다음 장비 (%d/%d)" % [gear_page + 1, gpages], 1072, 554, 188, 32)
+	var gstart = gear_page * 3
+	for i in mini(3, all_usable.size() - gstart):
+		var item_id = all_usable[gstart + i]
 		var it = items_def[item_id]
 		var owner = host.pack.campaign.find_owner(item_id)
 		var x = 556 + i * 241

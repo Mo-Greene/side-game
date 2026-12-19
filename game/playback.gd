@@ -31,7 +31,9 @@ func _init(b,id):
 	fired = b.fired.duplicate()
 	evacuated = b.evacuated.duplicate()
 
-func resolve(b,route,action):
+const CombatRules = preload("res://game/combat_rules.gd")
+
+func resolve(b,route,action,skill_id=""):
 	path = route
 	command = action
 	departure = actor in b.evacuated
@@ -51,6 +53,18 @@ func resolve(b,route,action):
 				event_label = event.label
 		cues.append([walk+0.06,"signal"])
 		duration = walk+0.56
+	var skill_cue = ""
+	if action=="skill":
+		var sk = CombatRules.skill_def(b.p, actor, skill_id)
+		var elem = str(sk.get("element", ""))
+		if elem == "fire":
+			skill_cue = "fire"
+		elif elem == "water":
+			skill_cue = "water"
+		elif elem == "scout" or int(sk.get("power", 0)) == 0:
+			skill_cue = "ploy"
+			cues.append([walk+0.06, "ploy"])
+			duration = maxf(duration, walk+0.42)
 	if departure:
 		duration = maxf(duration,walk+0.42)
 	for hit in b.hits:
@@ -65,14 +79,15 @@ func resolve(b,route,action):
 			var from = path.back() if source==actor else units[source].pos
 			var to = path.back() if id==actor else units[id].pos
 			var style = b.p.class_visual(b.p.kind(source)) if hit.amount<0 else "heal"
-			var draw_time = {"bow":0.24,"horse":0.18,"heal":0.22}.get(style,0.16)
-			var flight = clampf(Vector2(from).distance_to(Vector2(to))*0.102,0.20,0.42) if style=="bow" else (0.17 if style=="heal" else 0.105)
+			var draw_time = {"bow":0.24,"horse":0.18,"heal":0.22,"cart":0.24}.get(style,0.16)
+			var flight = clampf(Vector2(from).distance_to(Vector2(to))*0.102,0.20,0.42) if style in ["bow","cart"] else (0.17 if style=="heal" else 0.105)
 			var release = start+draw_time
 			var impact = release+flight
 			var ex = {"actor":source,"from":from,"to":to,"style":style,"start":start,
 				"release":release,"impact":impact,"counter":hit.counter,"hits":[]}
 			exchanges.append(ex)
-			cues.append([release,{"bow":"bow","horse":"charge","heal":"heal"}.get(style,"swing")])
+			var cue_name = skill_cue if (action=="skill" and not skill_cue.is_empty() and not hit.counter) else {"bow":"bow","horse":"charge","heal":"heal","cart":"cannon"}.get(style,"swing")
+			cues.append([release,cue_name])
 			if style!="heal":
 				cues.append([impact,"hit"])
 			duration = impact+0.52
