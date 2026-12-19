@@ -294,13 +294,33 @@ func draw_commands(host):
 	elif host.dest != Pack.INVALID:
 		var evt = host.b.event_at(host.selected, host.dest)
 		host.txt("%s  %s   높이 %d  /  이동 %d" % [Pack.label(host.dest), host.pack.terrain(host.dest).name, host.pack.field.height(host.dest), host.reach.costs[host.dest]], 1058, 496, 20, host.GOLD, 324, 0, host.bold)
-		var v2_sk = CombatRules.skill_def(host.pack, host.selected) if host.pack.is_v2() else {}
+		var v2_skills = CombatRules.known_skills(host.pack, host.selected) if host.pack.is_v2() else []
 		if not evt.is_empty():
 			host.button("event", evt.label, 1057, 516, 332, 47, true)
-		elif host.pack.is_v2() and not v2_sk.is_empty():
-			host.txt("× 공격   + 치료   ·   책략 또는 대상 클릭", 1058, 522, 16, host.MUTED, 330)
-			host.button("skill", "%s (%dMP)" % [v2_sk.name, int(v2_sk.get("mp", 0))], 1056, 531, 184, 42, false, host.b.skill_targets(host.selected, host.dest).is_empty())
-			host.button("potion", "소모품 ×%d" % host.b.consumable_count(), 1248, 531, 142, 42, false, not host.b.can_drink(host.selected))
+		elif host.pack.is_v2() and not v2_skills.is_empty():
+			if v2_skills.size() == 1:
+				var sid = v2_skills[0]
+				var sk = CombatRules.skill_def(host.pack, host.selected, sid)
+				host.txt("× 공격   + 치료   ·   책략 또는 대상 클릭", 1058, 522, 16, host.MUTED, 330)
+				host.button("skill:" + sid, "%s (%dMP)" % [sk.name, int(sk.get("mp", 0))], 1056, 531, 184, 42, false, host.b.skill_targets(host.selected, host.dest, sid).is_empty())
+				host.button("potion", "소모품 ×%d" % host.b.consumable_count(), 1248, 531, 142, 42, false, not host.b.can_drink(host.selected))
+			else:
+				# Multi-skill tactical grid (up to 3 skills + consumable)
+				var show_n = mini(3, v2_skills.size())
+				for si in show_n:
+					var sid = v2_skills[si]
+					var sk = CombatRules.skill_def(host.pack, host.selected, sid)
+					var sx = 1056 + (si % 2) * 170
+					var sy = 508 + (si >> 1) * 34
+					host.button("skill:" + sid, "%s %d" % [sk.name, int(sk.get("mp", 0))], sx, sy, 164, 30, false, host.b.skill_targets(host.selected, host.dest, sid).is_empty())
+				var last_x = 1056 + (show_n % 2) * 170
+				var last_y = 508 + (show_n >> 1) * 34
+				if v2_skills.size() >= 4:
+					var sid4 = v2_skills[3]
+					var sk4 = CombatRules.skill_def(host.pack, host.selected, sid4)
+					host.button("skill:" + sid4, "%s %d" % [sk4.name, int(sk4.get("mp", 0))], last_x, last_y, 164, 30, false, host.b.skill_targets(host.selected, host.dest, sid4).is_empty())
+				else:
+					host.button("potion", "소모품 ×%d" % host.b.consumable_count(), last_x, last_y, 164, 30, false, not host.b.can_drink(host.selected))
 		elif host.pack.level > 1 and host.pack.kind(host.selected) in Battle.SKILLS:
 			var skill = Battle.SKILLS[host.pack.kind(host.selected)]
 			host.txt("× 공격   + 치료   ·   표시된 대상 클릭", 1058, 522, 16, host.MUTED, 330)

@@ -212,9 +212,14 @@ func _draw_v2_detail(host, id: String, s: Dictionary):
 		var sl = slot_labels[idx][0]
 		var eq_id = str(gear.get(sl, ""))
 		var eq_name = str(items_def.get(eq_id, {}).get("name", "미장착")) if not eq_id.is_empty() else "미장착"
+		var sl_header = slot_labels[idx][1]
+		if not eq_id.is_empty() and sl in ["weapon", "armor"]:
+			var mlv = int(r_entry.get(sl + "_lv", 1))
+			var mexp = int(r_entry.get(sl + "_exp", 0))
+			sl_header += "  Lv.%d (%d%%)" % [mlv, mexp]
 		var x = 556 + idx * 241
 		host.panel(x, 482, 222, 60, host.PANEL_ALT, host.BRONZE, false)
-		host.txt(slot_labels[idx][1], x + 12, 504, 15, host.MUTED, 198)
+		host.txt(sl_header, x + 12, 504, 14, host.GOLD if not eq_id.is_empty() else host.MUTED, 198)
 		host.txt(eq_name, x + 12, 530, 18, host.PAPER if not eq_id.is_empty() else host.MUTED, 198, 0, host.bold)
 	host.txt("보유 장비 및 보물", 556, 578, 18, host.GOLD, 690, 0, host.bold)
 	var all_usable = []

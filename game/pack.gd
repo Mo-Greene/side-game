@@ -202,6 +202,10 @@ func refresh_stats():
 				for k in ["hp", "mp", "atk", "def", "wis", "agi", "luk", "move"]:
 					if it.has(k):
 						s[k] = int(s.get(k, 0)) + int(it[k])
+				if slot == "weapon":
+					s.atk = int(s.atk) + maxi(0, int(r_entry.get("weapon_lv", 1)) - 1)
+				elif slot == "armor":
+					s.def = int(s.def) + maxi(0, int(r_entry.get("armor_lv", 1)) - 1)
 		for effect in [ITEMS.get(loadout.gear.get(id)), JOBS.get(loadout.jobs.get(id))]:
 			if effect != null:
 				s[effect[1]] = int(s.get(effect[1], 0)) + int(effect[2])

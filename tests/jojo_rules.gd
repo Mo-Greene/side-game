@@ -5,6 +5,7 @@ extends SceneTree
 const Pack = preload("res://game/pack.gd")
 const Battle = preload("res://game/battle.gd")
 const Archive = preload("res://game/archive.gd")
+const CombatRules = preload("res://game/combat_rules.gd")
 
 var checks = 0
 var failed = 0
@@ -187,6 +188,16 @@ func _initialize():
 	var z_hp_before = b9.units.zhang_liao.hp
 	check(b9.act("siege_a", Pack.coord("E4"), "attack", "gao_shun"), "catapult fires at gao_shun")
 	check(b9.units.zhang_liao.hp < z_hp_before, "catapult splash damaged adjacent zhang_liao")
+
+	# 13. Multi-skill list, Weapon/Armor mastery Lv.1->Lv.2, and all 5 campaign stages validate & load
+	check(CombatRules.known_skills(p, "guo").size() >= 3, "strategist guo knows multiple skills")
+	var atk_before_mastery = p.stats("caocao").atk
+	var mres = p.campaign.grant_gear_exp(p.data, "caocao", "weapon", 100)
+	p.refresh_stats()
+	check(mres.leveled_up and mres.level == 2 and p.stats("caocao").atk == atk_before_mastery + 1, "weapon mastery Lv.2 adds +1 atk")
+	for stg in ["bridge_clash", "puyang_night", "dingtao_rescue", "xuchang_escort", "guandu_clash"]:
+		var sp = Pack.new()
+		check(sp.read("res://packs/jojo_pilot/pack.json", stg) == "", "stage loads cleanly: " + stg)
 
 	print("JoJo Rules: ", checks, " checks, ", failed, " failures")
 	quit(1 if failed else 0)

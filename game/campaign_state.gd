@@ -38,7 +38,9 @@ func ensure_actor(pack_data: Dictionary, id: String, base_level: int = 1) -> Dic
 		"exp": 0,
 		"class": str(actor.get("class", "")),
 		"gear": gear,
+		"weapon_lv": 1,
 		"weapon_exp": 0,
+		"armor_lv": 1,
 		"armor_exp": 0,
 		"bonus": {"hp": 0, "mp": 0, "atk": 0, "def": 0, "wis": 0, "agi": 0, "luk": 0}
 	}
@@ -160,6 +162,27 @@ func grant_exp(pack_data: Dictionary, id: String, amount: int) -> Dictionary:
 		entry.bonus.agi = int(entry.bonus.agi) + int(GROWTH_STEP.get(growth.get("agi", "B"), 1))
 		entry.bonus.luk = int(entry.bonus.luk) + int(GROWTH_STEP.get(growth.get("luk", "C"), 1))
 	return {"gained": amount, "leveled_up": leveled, "level": entry.level}
+
+func grant_gear_exp(pack_data: Dictionary, id: String, slot: String, amount: int) -> Dictionary:
+	if amount <= 0 or not slot in ["weapon", "armor"]:
+		return {"leveled_up": false, "level": 1}
+	var entry = ensure_actor(pack_data, id)
+	if str(entry.gear.get(slot, "")).is_empty():
+		return {"leveled_up": false, "level": 1}
+	var lv_key = slot + "_lv"
+	var exp_key = slot + "_exp"
+	var cur_lv = maxi(1, int(entry.get(lv_key, 1)))
+	if cur_lv >= 9:
+		return {"leveled_up": false, "level": 9}
+	var cur_exp = int(entry.get(exp_key, 0)) + amount
+	var leveled = false
+	while cur_exp >= 100 and cur_lv < 9:
+		cur_exp -= 100
+		cur_lv += 1
+		leveled = true
+	entry[lv_key] = cur_lv
+	entry[exp_key] = cur_exp
+	return {"leveled_up": leveled, "level": cur_lv}
 
 func promote(pack_data: Dictionary, id: String, next_class: String) -> bool:
 	if not id in roster or not next_class in pack_data.get("classes", {}):

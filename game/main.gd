@@ -29,6 +29,7 @@ var list_return = "menu"
 var continue_slots = {}
 var minimap_rect = Rect2()
 var minimap_step = 1.0
+var weather_redraw = 0.0
 const RIVER = preload("res://art/river.png")
 
 func _ready():
@@ -348,6 +349,11 @@ func _process(delta):
 			queue_redraw()
 		return
 	if b == null or b.phase != "enemy" or b.outcome != "" or modal == "interaction":
+		if b != null and not reduced and modal == "" and pack.rules().get("weather", false) and b.state.weather in ["rain", "storm"]:
+			weather_redraw += delta
+			if weather_redraw >= 0.055:
+				weather_redraw = 0.0
+				queue_redraw()
 		return
 	next_step -= dt
 	if next_step > 0:
@@ -635,7 +641,11 @@ func click(id):
 			else:
 				get_tree().quit()
 		_:
-			if id.begins_with("level"):
+			if id.begins_with("skill:"):
+				target = id.trim_prefix("skill:")
+				action = "skill"
+				attack_area = b.attack_area(selected, dest, true, target)
+			elif id.begins_with("level"):
 				active_index = int(id.substr(5))
 				if b == null or b.history.is_empty() or b.outcome != "":
 					var data = archive.catalog[active_index].pack

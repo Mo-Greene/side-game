@@ -281,6 +281,57 @@
       "name": "장료",
       "class": "horse",
       "stats": {"str": 92, "int": 78, "ldr": 90, "agi": 86, "luk": 74}
+    },
+    "xuchu": {
+      "name": "허저",
+      "class": "heavy_spear",
+      "stats": {"str": 96, "int": 42, "ldr": 84, "agi": 70, "luk": 62},
+      "growth": {"str": "S", "int": "C", "ldr": "A", "agi": "B", "luk": "B"},
+      "cutinLines": {"crit": "호치 허저가 여기 있다!"}
+    },
+    "xunyu": {
+      "name": "순욱",
+      "class": "medic",
+      "stats": {"str": 46, "int": 96, "ldr": 80, "agi": 72, "luk": 84},
+      "growth": {"str": "C", "int": "S", "ldr": "A", "agi": "B", "luk": "A"},
+      "skills": ["heal", "rally", "bamboozle", "scout_flare"],
+      "cutinLines": {"skill": "왕좌의 재목으로서 아군을 보좌하겠습니다."}
+    },
+    "emperor_cart": {
+      "name": "헌제 어가",
+      "class": "cart",
+      "stats": {"str": 10, "int": 60, "ldr": 50, "agi": 40, "luk": 80}
+    },
+    "raider_n": {
+      "name": "여포군 궁기병",
+      "class": "horsearcher",
+      "stats": {"str": 76, "int": 52, "ldr": 68, "agi": 82, "luk": 60}
+    },
+    "bandit_e": {
+      "name": "백파적 두령",
+      "class": "bandit",
+      "stats": {"str": 80, "int": 50, "ldr": 70, "agi": 72, "luk": 58}
+    },
+    "yuanshao": {
+      "name": "원소",
+      "class": "lord",
+      "stats": {"str": 74, "int": 76, "ldr": 88, "agi": 68, "luk": 72},
+      "cutinLines": {"crit": "사세삼공의 위엄을 얕보지 마라!"}
+    },
+    "yanliang": {
+      "name": "안량",
+      "class": "heavy_horse",
+      "stats": {"str": 95, "int": 46, "ldr": 84, "agi": 82, "luk": 62}
+    },
+    "wenchou": {
+      "name": "문추",
+      "class": "horsearcher",
+      "stats": {"str": 92, "int": 48, "ldr": 80, "agi": 86, "luk": 64}
+    },
+    "zhanghe": {
+      "name": "장합",
+      "class": "heavy_spear",
+      "stats": {"str": 88, "int": 72, "ldr": 88, "agi": 82, "luk": 70}
     }
   },
   "battles": [
@@ -603,7 +654,293 @@
         {
           "lines": [
             ["dianwei", "여포군이 동문으로 퇴각했습니다! 복양성은 이제 아군의 것입니다!", "normal"],
-            ["caocao", "전군 수고했다. 연주를 굳히고 다음 원정을 준비하자.", "serious"]
+            ["caocao", "전군 수고했다. 정도성 방면의 잔적을 소탕하러 출진하자.", "serious"]
+          ]
+        }
+      ],
+      "next": "dingtao_rescue"
+    },
+    {
+      "id": "dingtao_rescue",
+      "level": 3,
+      "name": "정도성 구원전",
+      "setting": "흥평 2년 · 연주 정도성",
+      "limit": 10,
+      "seed": 202606,
+      "rewardGold": 400,
+      "weatherPattern": ["sunny", "cloudy", "sunny"],
+      "map": [
+        "__^TT___^T__",
+        "_g.rBrrr.gg_",
+        "gr.r##G#rgg_",
+        ".r..#rr#.TT_",
+        "grrrGrrGrrr_",
+        ".r..#rr#.TT_",
+        "gr.r##G#rgg_",
+        "_g.rBrrr.gg_",
+        "__^TT___^T__"
+      ],
+      "heights": [
+        "002110002100",
+        "010000000100",
+        "000011010100",
+        "000010010110",
+        "000000000000",
+        "000010010110",
+        "000011010100",
+        "010000000100",
+        "002110002100"
+      ],
+      "allies": {
+        "caocao": "F5",
+        "xuchu": "G5",
+        "dianwei": "F4",
+        "xiahou": "F6",
+        "xun": "D5",
+        "guo": "E5"
+      },
+      "enemies": [
+        {"actor": "raider_n", "at": "J2", "ai": "raid"},
+        {"actor": "lvbu_guard", "at": "K5", "ai": "chase"},
+        {"actor": "archer_e", "at": "J8", "ai": "raid"},
+        {"actor": "zhang_liao", "at": "K2", "ai": "raid"}
+      ],
+      "loseOnDeath": ["caocao"],
+      "win": {
+        "type": "defend",
+        "actor": "caocao",
+        "stores": ["E2", "E8"]
+      },
+      "intro": [
+        ["xuchu", "주군! 여포군 별동대가 북쪽과 남쪽 군량 병영을 동시에 노리고 있습니다.", "angry"],
+        ["caocao", "호치 허저가 합류했으니 든든하군. E2와 E8 두 거점을 지켜 내라!", "serious"]
+      ],
+      "events": [],
+      "campBriefings": [
+        {"text": "허저(중보병 · 직선 2칸)가 합류했습니다. 두 거점을 방어할 진형을 편성하십시오."}
+      ],
+      "outros": [
+        {
+          "lines": [
+            ["xuchu", "여포군 별동대를 완전히 격퇴했습니다!", "normal"],
+            ["caocao", "이제 낙양에서 피신하신 폐하를 허창으로 모실 때다.", "serious"]
+          ]
+        }
+      ],
+      "next": "xuchang_escort"
+    },
+    {
+      "id": "xuchang_escort",
+      "level": 4,
+      "name": "허창 영접전",
+      "setting": "건안 원년 · 허창 가는 길",
+      "limit": 9,
+      "seed": 202607,
+      "rewardGold": 450,
+      "weatherPattern": ["cloudy", "sunny", "rain"],
+      "map": [
+        "__^TT~__^T__",
+        "_g..rw..TTg_",
+        "_gT.r~~gBg^_",
+        "gg..r~m.g.g_",
+        "rrrrr=rrrrrG",
+        ".gg..~..gTg_",
+        "_ppTg~~TT^__",
+        "__ppTm~gT___",
+        "___^__~_____"
+      ],
+      "heights": [
+        "002110002100",
+        "010000001100",
+        "011000000120",
+        "010000000000",
+        "000000000000",
+        "000000000100",
+        "000110011200",
+        "000110001000",
+        "000200000000"
+      ],
+      "allies": {
+        "caocao": "D5",
+        "emperor_cart": "B5",
+        "xunyu": "C6",
+        "xuchu": "D4",
+        "xiahou": "C2",
+        "xun": "C4",
+        "guo": "B4"
+      },
+      "enemies": [
+        {"actor": "bandit_e", "at": "F5", "ai": "hold"},
+        {"actor": "raider_n", "at": "I4", "ai": "chase"},
+        {"actor": "archer_e", "at": "I5", "ai": "kite"},
+        {"actor": "spear_e", "at": "K5", "ai": "hold"}
+      ],
+      "loseOnDeath": ["caocao", "emperor_cart"],
+      "win": {
+        "type": "escort",
+        "actor": "emperor_cart",
+        "at": "L5"
+      },
+      "intro": [
+        ["xunyu", "폐하의 어가를 허창 성문(L5)까지 안전히 모셔야 합니다. 대의가 아군에게 있습니다.", "normal"],
+        ["caocao", "길을 막는 백파적을 쓸어 버리고 천자를 받들라!", "serious"]
+      ],
+      "debates": {
+        "emperor_debate": {
+          "title": "설전 · 천자를 받드는 뜻",
+          "left": "caocao",
+          "right": "bandit_e",
+          "leftMood": "serious",
+          "rightMood": "angry",
+          "prompt": "백파적 두령: “조조! 천자를 허창으로 모셔 제멋대로 호령하려는 속셈 아니냐!”",
+          "choices": [
+            {
+              "label": "“황실을 보위하고 백성을 안돈시키는 것이 신하의 도리다.”",
+              "tone": "noble",
+              "hint": "왕도 -25 · 아군 사기 진작(조조 공격 상승)",
+              "cutin": {"actor": "caocao", "tag": "noble", "line": "한실의 명맥을 지키는 것이 나의 뜻이다!"},
+              "note": "설전 · 왕도 선언",
+              "effects": [
+                {"op": "shiftAlignment", "delta": -25},
+                {"op": "applyStatus", "actor": "caocao", "status": "atk_up", "turns": 3}
+              ]
+            },
+            {
+              "label": "“어차피 힘없는 자는 천자를 지키지 못한다. 길이나 비켜라.”",
+              "tone": "smug",
+              "hint": "패도 +25 · 백파적 두령 혼란(2턴)",
+              "cutin": {"actor": "caocao", "tag": "smug", "line": "천하를 호령할 힘 없는 명분은 허울일 뿐이다!"},
+              "note": "설전 · 패도 일갈 (적장 혼란)",
+              "effects": [
+                {"op": "shiftAlignment", "delta": 25},
+                {"op": "applyStatus", "actor": "bandit_e", "status": "confused", "turns": 2}
+              ]
+            }
+          ]
+        }
+      },
+      "events": [
+        {
+          "id": "debate_bandit",
+          "trigger": "adjacent",
+          "actorA": "caocao",
+          "actorB": "bandit_e",
+          "once": true,
+          "label": "백파적 설전",
+          "effects": [{"op": "debate", "id": "emperor_debate"}]
+        }
+      ],
+      "campBriefings": [
+        {"text": "순욱(풍수사)이 합류했습니다. 헌제 어가를 L5 성문까지 호송하십시오."}
+      ],
+      "outros": [
+        {
+          "lines": [
+            ["xunyu", "무사히 폐하를 허창으로 모셨습니다. 이제 북방의 원소가 대군을 일으키고 있습니다.", "normal"],
+            ["caocao", "피할 수 없는 결전이군. 전군, 관도로 향한다!", "serious"]
+          ]
+        }
+      ],
+      "next": "guandu_clash"
+    },
+    {
+      "id": "guandu_clash",
+      "level": 5,
+      "name": "관도 대결전",
+      "setting": "건안 5년 · 관도 및 오소",
+      "limit": 14,
+      "seed": 202608,
+      "rewardGold": 1000,
+      "weatherPattern": ["cloudy", "storm", "sunny", "rain"],
+      "map": [
+        "___^TT~~^TTT__",
+        "__g.TT~g#BrB#_",
+        "_gB.rr~.#rrr#_",
+        ".r..rr=gGrrr#_",
+        "rrrrrr~r#rrC#_",
+        ".r..rr=gGrrr#_",
+        "_gB.rr~.#BrB#_",
+        "__g.TT~g#####_",
+        "___^TT~ggTT___",
+        "____^~~^______"
+      ],
+      "heights": [
+        "00021100211100",
+        "00101100100010",
+        "01000000100010",
+        "00000000000010",
+        "00000000100110",
+        "00000000000010",
+        "01000000100010",
+        "00101100111110",
+        "00021100011000",
+        "00002002000000"
+      ],
+      "allies": {
+        "caocao": "C5",
+        "dianwei": "D4",
+        "xuchu": "D6",
+        "xiahou": "E4",
+        "xun": "C4",
+        "guo": "B5",
+        "xunyu": "B6",
+        "siege_a": "C6",
+        "marine_a": "G5"
+      },
+      "enemies": [
+        {"actor": "yanliang", "at": "H4", "ai": "guard"},
+        {"actor": "wenchou", "at": "H6", "ai": "kite"},
+        {"actor": "zhanghe", "at": "J5", "ai": "guard"},
+        {"actor": "yuanshao", "at": "L5", "ai": "hold"},
+        {"actor": "archer_e", "at": "J3", "ai": "kite"},
+        {"actor": "chen_gong", "at": "K7", "ai": "support"}
+      ],
+      "loseOnDeath": ["caocao"],
+      "win": {
+        "type": "rout",
+        "actor": "caocao"
+      },
+      "intro": [
+        ["guo", "원소의 대군이 관도를 압박하고 있습니다. 북쪽 오소 병영(K2)을 불태우면 적군의 사기가 무너질 것입니다.", "smug"],
+        ["caocao", "전 병종 총출동이다! 오소를 치고 원소 본진을 격파하라!", "serious"]
+      ],
+      "events": [
+        {
+          "id": "wuchao_fire",
+          "trigger": "interact",
+          "throughRound": 8,
+          "at": "K2",
+          "label": "오소 군량 방화",
+          "warning": "오소 군량고(K2)를 불태워 원소·안량·장합의 방어를 무너뜨립니다.",
+          "once": true,
+          "effects": [
+            {"op": "setFlag", "key": "wuchao_burned", "value": true},
+            {"op": "applyStatus", "actor": "yuanshao", "status": "def_down", "turns": 3},
+            {"op": "applyStatus", "actor": "zhanghe", "status": "def_down", "turns": 3},
+            {"op": "applyStatus", "actor": "yanliang", "status": "confused", "turns": 2}
+          ]
+        }
+      ],
+      "campBriefings": [
+        {"text": "관도 대결전입니다. 군영 상점·병종 승급·3슬롯 보물을 최종 점검하십시오."}
+      ],
+      "endings": [
+        {"maxAlignment": -20, "title": "제1부 대단원 · 왕도의 천하", "letter": "순욱의 서신 · “인덕과 대의로 관도를 평정하셨으니, 사해가 주군의 덕을 우러릅니다.”"},
+        {"minAlignment": 20, "title": "제1부 대단원 · 난세의 패왕", "letter": "곽가의 서신 · “오소를 불태우고 북방을 제패하셨으니, 이제 천하는 주군의 손안에 있습니다.”"},
+        {"title": "제1부 대단원 · 관도 대첩", "letter": "하후돈의 서신 · “원소의 대군을 꺾고 중원의 패권을 확립했습니다!”"}
+      ],
+      "outros": [
+        {
+          "ifFlag": "wuchao_burned",
+          "lines": [
+            ["guo", "오소의 불길이 원소군의 명줄을 끊었습니다. 완벽한 기습이었습니다.", "smug"],
+            ["caocao", "하북이 열렸다. 삼국지 침착전 제1부의 승리를 전군과 함께 누리자!", "serious"]
+          ]
+        },
+        {
+          "lines": [
+            ["xuchu", "원소 본진이 무너졌습니다! 대승입니다, 주군!", "normal"],
+            ["caocao", "잘 싸웠다. 이제 중원을 넘어 천하를 도모할 때다!", "serious"]
           ]
         }
       ],

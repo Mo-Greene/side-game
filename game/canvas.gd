@@ -306,6 +306,8 @@ func _cursor_brackets(v, color, width = 2.5):
 func _draw_fog():
 	if b == null or not b.fog.active:
 		return
+	var dirs = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
+	var feather = cell * 0.22
 	for y in pack.size.y:
 		for x in pack.size.x:
 			var v = Vector2i(x, y)
@@ -316,6 +318,25 @@ func _draw_fog():
 				_paint_cell(v, Color("090706f4"), -0.5)
 			elif st == 1:
 				_paint_cell(v, Color("0d0a088a"), -0.5)
+			# Soft edge feathering where visible/explored meets darker fog
+			if st > 0:
+				var tr = tile_rect(v)
+				for side in dirs:
+					var n = v + side
+					if pack.inside(n) and b.fog.state_at(n) < st:
+						var shade = Color("09070672" if b.fog.state_at(n) == 0 else "0d0a0844")
+						if side == Vector2i.UP:
+							draw_rect(Rect2(tr.position, Vector2(tr.size.x, feather)), shade)
+						elif side == Vector2i.DOWN:
+							draw_rect(Rect2(Vector2(tr.position.x, tr.end.y - feather), Vector2(tr.size.x, feather)), shade)
+						elif side == Vector2i.LEFT:
+							draw_rect(Rect2(tr.position, Vector2(feather, tr.size.y)), shade)
+						else:
+							draw_rect(Rect2(Vector2(tr.end.x - feather, tr.position.y), Vector2(feather, tr.size.y)), shade)
+	for fl in b.fog.flares:
+		var fc = point(fl.pos)
+		draw_arc(fc, cell * 0.42, 0, TAU, 28, Color(GOLD, 0.72), 2.0)
+		diamond(fc, cell * 0.10, GOLD)
 
 func diamond(center,r,c):
 	draw_colored_polygon(PackedVector2Array([center+Vector2(0,-r),center+Vector2(r,0),center+Vector2(0,r),center+Vector2(-r,0)]),c)
@@ -622,6 +643,7 @@ func draw_board():
 	if focus in units and b.fog.unit_visible(units, focus):
 		_unit(focus)
 	_draw_fog()
+	Effects.weather_fx(self)
 	if motion!=null:
 		Effects.action(self)
 		_damage_numbers()

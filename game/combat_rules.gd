@@ -234,14 +234,34 @@ static func resolve_combat(b, id: String, target: String):
 				var a_dmg = maxi(1, int(damage(b.p, b.units, ally_id, target, dst, true, b.units[ally_id].pos, weather)))
 				killed = apply_strike(b, ally_id, target, a_dmg, false, b.units[ally_id].pos, dst, "협공")
 				break
-	# 6. Award EXP for player officers
+	# 6. Award EXP + Weapon/Armor mastery EXP for player officers
 	if id in b.units and b.units[id].ai == "" and b.p.kind(id) != "cart":
 		var exp_gain = 45 if killed else 20
 		var res = b.p.campaign.grant_exp(b.p.data, id, exp_gain)
-		if res.leveled_up:
+		var w_res = b.p.campaign.grant_gear_exp(b.p.data, id, "weapon", 30 if killed else 20)
+		if res.leveled_up or w_res.leveled_up:
 			b.p.refresh_stats()
+		if res.leveled_up:
 			b.units[id].hp = mini(int(b.p.stats(id).hp), b.units[id].hp + 3)
 			b.note("%s 레벨 업! Lv.%d" % [b.name_of(id), res.level])
+		if w_res.leveled_up:
+			b.note("%s 무기 숙련 Lv.%d (공격+1)" % [b.name_of(id), w_res.level])
+	if target in b.units and b.units[target].ai == "" and b.p.kind(target) != "cart":
+		var a_res = b.p.campaign.grant_gear_exp(b.p.data, target, "armor", 25)
+		if a_res.leveled_up:
+			b.p.refresh_stats()
+			b.note("%s 방어구 숙련 Lv.%d (방어+1)" % [b.name_of(target), a_res.level])
+
+static func known_skills(p, id: String) -> Array:
+	if not p.is_v2():
+		return []
+	var table = p.skill_table()
+	var list = []
+	var known = p.stats(id).get("skills", []) + p.data.actors.get(id, {}).get("skills", [])
+	for sid in known:
+		if sid in table and not sid in list:
+			list.append(sid)
+	return list
 
 static func available_skills(p, units: Dictionary, id: String) -> Array:
 	if not p.is_v2():

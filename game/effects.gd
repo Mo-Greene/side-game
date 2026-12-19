@@ -94,6 +94,8 @@ static func projectile(c,ex,hit,elapsed):
 	var scale = c.cell/78.0
 	a += dir*0.32*c.cell
 	var h = minf(0.67*c.cell,0.21*a.distance_to(b))
+	if ex.style == "cart":
+		h = minf(1.45*c.cell, 0.48*a.distance_to(b))
 	var p = a.lerp(b,u)-Vector2(0,4*u*(1-u)*h)
 	var tangent = (b-a-Vector2(0,4*(1-2*u)*h)).normalized()
 	if ex.style=="bow":
@@ -101,6 +103,13 @@ static func projectile(c,ex,hit,elapsed):
 		c.draw_line(-tangent*50,-tangent*12,Color("fff1b8ac"),2.5)
 		_arrow(c,Vector2.ZERO,tangent,29)
 		c.draw_set_transform(Vector2.ZERO)
+	elif ex.style=="cart":
+		# Burning catapult boulder with smoke & fire trail
+		c.draw_line(p - tangent * 36 * scale, p, Color("66554490"), 9 * scale)
+		c.draw_line(p - tangent * 20 * scale, p, Color("ff7828cc"), 6 * scale)
+		c.draw_circle(p, 10 * scale, DARK)
+		c.draw_circle(p, 8 * scale, Color("6b6054"))
+		c.draw_circle(p - tangent * 3 * scale, 5 * scale, GOLD)
 	elif ex.style=="heal":
 		c.draw_circle(p,10*scale,Color("71ffb366"))
 		c.draw_circle(p,5*scale,MINT)
@@ -153,3 +162,33 @@ static func action(c):
 	for id in m.impacts:
 		var event = m.impacts[id]
 		impact(c,event,m.elapsed-event.time)
+
+static func weather_fx(c):
+	if c.b == null or not c.pack.rules().get("weather", false):
+		return
+	var w = c.b.state.weather
+	if w == "sunny":
+		return
+	var win: Rect2 = c.MAP_WINDOW
+	if w == "cloudy":
+		c.draw_rect(win, Color("14171c22"))
+		return
+	var t = c.clock_time
+	var is_storm = (w == "storm")
+	c.draw_rect(win, Color("0d161f2c" if is_storm else "101a2420"))
+	var drops = 68 if is_storm else 46
+	var dx = -24.0 if is_storm else -11.0
+	var dy = 42.0 if is_storm else 32.0
+	var col = Color("b8d4e852" if is_storm else "a6c8de42")
+	for i in drops:
+		var sx = fposmod(float(i * 97 + (i % 7) * 23) + t * (-260.0 if is_storm else -110.0), win.size.x)
+		var sy = fposmod(float(i * 61 + (i % 5) * 41) + t * (540.0 if is_storm else 380.0), win.size.y)
+		var a = win.position + Vector2(sx, sy)
+		var z = a + Vector2(dx, dy)
+		if win.has_point(z):
+			c.draw_line(a, z, col, 1.4 if is_storm else 1.1)
+	if is_storm:
+		for k in 7:
+			var wy = win.position.y + 60.0 + k * 105.0
+			var wx = win.position.x + fposmod(float(k * 211) - t * 420.0, win.size.x)
+			c.draw_line(Vector2(wx, wy), Vector2(wx + 115.0, wy - 14.0), Color("d4e2eb28"), 2.0)
