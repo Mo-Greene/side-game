@@ -6,24 +6,55 @@ const Battle = preload("res://game/battle.gd")
 const CombatRules = preload("res://game/combat_rules.gd")
 
 func draw_header(host):
-	host.box(0, 0, 1440, 87, Color("192c2e"))
-	host.box(0, 85, 1440, 2, Color("8a7047"))
-	host.box(35, 17, 53, 53, Color("983e31"), host.GOLD)
+	host.box(0, 0, 1440, 87, Color("1a130f"))
+	host.box(0, 82, 1440, 2, host.BRONZE)
+	host.box(0, 85, 1440, 2, host.GOLD)
+	host.box(35, 17, 53, 53, Color("8c271d"), host.GOLD)
 	host.box(39, 21, 45, 45, Color.TRANSPARENT, Color("d99b69"))
-	host.txt("漢", 35, 57, 35, host.PAPER, 53, 1, host.title)
+	host.txt("魏", 35, 57, 35, host.PAPER, 53, 1, host.title)
 	host.txt("삼국지", 107, 58, 36, host.PAPER, 130, 0, host.title)
-	host.txt("나루의 깃발", 236, 56, 24, host.GOLD, 171, 0, host.title)
-	host.box(424, 26, 1, 36, host.EDGE)
-	host.txt(host.pack.battle.name, 453, 55, 26, host.PAPER, 230, 0, host.bold)
+	host.txt("침착전", 236, 56, 26, host.GOLD, 160, 0, host.title)
+	host.box(412, 24, 1, 40, host.BRONZE)
+	host.txt(host.pack.battle.name, 434, 55, 25, host.PAPER, 244, 0, host.title)
 	var turn_label = "제 %02d / %02d 턴" % [host.b.turn, host.pack.battle.limit]
 	if host.pack.rules().get("weather", false):
 		turn_label += " · " + host.b.state.weather_name()
-	host.txt(turn_label, 688, 53, 20, host.GOLD, 210, 1, host.bold)
+	host.txt(turn_label, 686, 53, 19, host.GOLD, 212, 1, host.bold)
 	host.txt("아군 차례" if host.b.phase == "ally" else "적군 차례", 904, 53, 21, host.JADE if host.b.phase == "ally" else host.RED, 126, 1, host.bold)
 	host.button("heights", "높이", 1040, 23, 78, 42, host.show_heights, host.b.phase != "ally" or host.motion != null)
 	host.button("threat", "위협", 1127, 23, 78, 42, host.showing_threat, host.b.phase != "ally" or host.motion != null)
 	host.button("fast", "속도 ×4" if host.fast else "속도 ×1", 1214, 23, 101)
-	host.button("menu", "메뉴", 1324, 23, 82, 42, false, host.b.phase != "ally" or host.motion != null)
+	host.button("menu", "군령", 1324, 23, 82, 42, false, host.b.phase != "ally" or host.motion != null)
+
+func _draw_minimap(host, x: float, y: float, w: float, h: float):
+	host.box(x, y, w, h, host.INK, host.BRONZE)
+	var p = host.pack
+	var sz = p.size
+	if sz.x <= 0 or sz.y <= 0:
+		return
+	var step = minf((w - 8.0) / float(sz.x), (h - 8.0) / float(sz.y))
+	var ox = x + (w - step * sz.x) * 0.5
+	var oy = y + (h - step * sz.y) * 0.5
+	var t_colors = {".": Color("696b47"), "g": Color("5b7345"), "T": Color("365234"), "^": Color("54493f"), "#": Color("7d7468"), "G": Color("a68d5e"), "C": Color("947d54"), "B": Color("8f6e44"), "r": Color("9c865b"), "s": Color("8c7b56"), "p": Color("877d48"), "~": Color("2a5673"), "=": Color("7a5837"), "w": Color("476c78"), "m": Color("46574c")}
+	for my in sz.y:
+		for mx in sz.x:
+			var v = Vector2i(mx, my)
+			if not p.inside(v):
+				continue
+			var st = host.b.fog.state_at(v)
+			var col = Color("0c0907")
+			if st > 0:
+				col = t_colors.get(p.battle.map[my][mx], Color("696b47"))
+				if st == 1:
+					col = col.darkened(0.55)
+			host.draw_rect(Rect2(ox + mx * step, oy + my * step, step + 0.5, step + 0.5), col)
+	var units = host.visible_units()
+	for id in units:
+		if not host.b.fog.unit_visible(units, id):
+			continue
+		var u = units[id]
+		var dot = Color("e04535") if u.ai != "" else Color("4ca6ff")
+		host.draw_rect(Rect2(ox + u.pos.x * step + 1, oy + u.pos.y * step + 1, maxf(3.0, step - 2), maxf(3.0, step - 2)), dot)
 
 func goal_text(host) -> String:
 	var w = host.pack.battle.win
@@ -38,17 +69,21 @@ func goal_text(host) -> String:
 func draw_sidebar(host):
 	var win = host.pack.battle.win
 	var units = host.visible_units()
-	host.box(1040, 109, 366, 130, Color("263635"), host.EDGE)
-	host.txt("승리 조건", 1061, 143, 19, host.GOLD, 160, 0, host.bold)
-	if host.pack.is_v2():
-		host.txt(host.pack.campaign.alignment_label(), 1218, 143, 16, host.JADE, 168, 2)
-	host.txt(goal_text(host), 1060, 182, 23, host.PAPER, 327, 0, host.bold)
+	# Solid KOEI-style right command dock frame (no floating modern gaps)
+	host.box(1028, 87, 412, 764, Color("1d1511"))
+	host.box(1028, 87, 2, 764, host.BRONZE)
+	host.panel(1040, 100, 366, 142, host.PANEL, host.BRONZE, true)
+	_draw_minimap(host, 1052, 112, 134, 116)
+	host.txt("전황 · 목표", 1198, 132, 17, host.GOLD, 196, 0, host.title)
+	host.txt(goal_text(host), 1198, 162, 17, host.PAPER, 198, 0, host.bold)
 	if win.get("type") == "defend":
-		host.txt("남은 창고   " + ", ".join(host.b.stores), 1061, 218, 18, host.JADE, 326)
+		host.txt("창고 " + ", ".join(host.b.stores), 1198, 192, 15, host.JADE, 198)
 	elif win.get("type") == "choice":
 		var safe = host.b.evacuated if host.motion == null else host.motion.evacuated
 		var lost = win.rescue.any(func(person): return person not in units and person not in safe)
-		host.txt("주민 손실 · 성문을 점령하세요" if lost else "또는 %s 탈출   %d / %d" % [win.exit, safe.size(), win.rescue.size()], 1061, 218, 18, host.RED if lost else host.JADE, 326)
+		host.txt("주민 손실" if lost else "탈출 %d/%d" % [safe.size(), win.rescue.size()], 1198, 192, 15, host.RED if lost else host.JADE, 198)
+	elif host.b.fog.active:
+		host.txt("전장의 안개 · 시야 탐색", 1198, 192, 14, host.GOLD, 198)
 	elif not host.pack.battle.events.is_empty():
 		var interact_ev = null
 		for ev in host.pack.battle.events:
@@ -58,42 +93,52 @@ func draw_sidebar(host):
 		if interact_ev != null:
 			var done = host.motion.fired if host.motion != null and host.motion.walking() else host.b.fired
 			var state_txt = "완료" if interact_ev.id in done else ("종료" if host.b.turn > int(interact_ev.throughRound) else "%d턴까지" % int(interact_ev.throughRound))
-			host.txt("%s  %s   ·   %s" % [interact_ev.at, interact_ev.label, state_txt], 1061, 218, 18, host.JADE, 326)
-		elif host.pack.rules().get("zoc", false):
-			host.txt("양군 ZoC 활성 · 적 인접 시 이동 정지", 1061, 218, 16, host.GOLD, 326)
-	elif host.pack.rules().get("zoc", false):
-		host.txt("양군 ZoC 활성 · 적 인접 시 이동 정지", 1061, 218, 16, host.GOLD, 326)
+			host.txt("%s %s · %s" % [interact_ev.at, interact_ev.label, state_txt], 1198, 192, 14, host.JADE, 198)
+	if host.pack.is_v2():
+		host.txt("왕", 1198, 224, 13, host.JADE, 20)
+		host.alignment_bar(1218, 213, 148, 12, host.pack.campaign.alignment)
+		host.txt("패", 1372, 224, 13, host.RED, 20)
 
 	var id = host.inspect_id if host.motion == null else host.motion.focus()
 	if id == "" and host.pack.inside(host.hover):
-		id = host.visible_occupant(host.hover)
-	var looking = host.show_heights and id == "" and host.motion == null and host.pack.inside(host.hover)
-	if id == "" or not id in units:
+		var occ = host.visible_occupant(host.hover)
+		if occ != "" and host.b.fog.unit_visible(units, occ):
+			id = occ
+	var looking = host.show_heights and id == "" and host.motion == null and host.pack.inside(host.hover) and host.b.fog.is_explored(host.hover)
+	if id == "" or not id in units or not host.b.fog.unit_visible(units, id):
 		id = host.pack.battle.loseOnDeath.front() if not host.pack.battle.loseOnDeath.is_empty() else win.actor
-	host.box(1040, 250, 366, 200, Color("1b3031"), host.EDGE)
+	host.panel(1040, 250, 366, 202, host.PANEL_ALT, host.BRONZE, true)
 	if looking:
 		draw_terrain_info(host, host.hover)
 	elif id in units:
 		var u = units[id]
 		var s = host.pack.stats(id)
-		host.box(1056, 265, 94, 88, Color("263e3c"), host.EDGE)
-		host.portrait(id, Rect2(1059, 266, 87, 86))
-		host.txt(host.b.name_of(id), 1166, 297, 25, host.PAPER, 224, 0, host.bold)
+		host.box(1054, 264, 92, 96, host.INK, host.GOLD)
+		host.portrait(id, Rect2(1057, 267, 86, 90))
+		host.txt(host.b.name_of(id), 1160, 290, 23, host.PAPER, 230, 0, host.title)
 		var kind = host.pack.class_name_of(host.pack.kind(id))
 		var ai_names = {"hold": "고정", "raid": "약탈", "chase": "추격", "guard": "경계", "support": "지원", "kite": "유격"}
 		var lv_tag = "Lv.%d" % host.pack.actor_level(id)
 		var status = ai_names.get(u.ai, "완료" if u.used else lv_tag)
-		host.txt("%s  %s   높이 %d  ·  %s" % [kind, Pack.label(u.pos), host.pack.field.height(u.pos), status], 1166, 333, 17, host.RED if u.ai != "" else host.JADE, 226)
-		host.txt("체력   %d / %d" % [u.hp, s.hp], 1059, 383, 18, host.PAPER, 170)
-		host.box(1227, 370, 157, 11, Color("0e1b1c"))
-		host.box(1227, 370, 157 * u.hp / maxi(1, s.hp), 11, host.RED if u.ai != "" else host.JADE)
-		var r = "–" if s.range == null else (str(int(s.range[0])) if s.range[0] == s.range[1] else "%d~%d" % s.range)
+		host.txt("%s · %s · %s" % [kind, Pack.label(u.pos), status], 1160, 316, 15, host.RED if u.ai != "" else host.JADE, 232)
+		# Classic JoJo-den 3-bar gauge: HP (green), MP (blue), EXP (gold)
+		host.txt("HP %d/%d" % [u.hp, s.hp], 1160, 342, 14, host.PAPER, 90)
+		host.box(1254, 331, 134, 10, host.INK, host.EDGE)
+		host.box(1254, 331, 134 * u.hp / maxi(1, s.hp), 10, Color("c83e2b") if u.ai != "" else Color("3ca35a"))
 		if host.pack.is_v2():
-			host.txt("MP %d/%d  공%d 방%d 이%d 사%s" % [u.get("mp", 0), s.get("mp", 0), s.atk, s.def, s.move, r], 1059, 426, 17, host.MUTED, 336)
-		else:
-			host.txt("공격 %d   방어 %d   이동 %d   거리 %s" % [s.atk, s.def, s.move, r], 1059, 426, 18, host.MUTED, 334)
+			var mp_max = maxi(1, int(s.get("mp", 1)))
+			var mp_cur = int(u.get("mp", 0))
+			host.txt("MP %d/%d" % [mp_cur, s.get("mp", 0)], 1160, 362, 14, host.JADE, 90)
+			host.box(1254, 351, 134, 10, host.INK, host.EDGE)
+			host.box(1254, 351, 134 * mp_cur / mp_max, 10, Color("387dc4"))
+			var exp_cur = int(host.pack.campaign.roster.get(id, {}).get("exp", 0)) if u.ai == "" else 0
+			host.txt("EXP %d" % exp_cur, 1054, 388, 14, host.GOLD, 96)
+			host.box(1160, 377, 228, 10, host.INK, host.EDGE)
+			host.box(1160, 377, 228 * clampi(exp_cur, 0, 100) / 100, 10, Color("d9a63a"))
+		var r = "–" if s.range == null else (str(int(s.range[0])) if s.range[0] == s.range[1] else "%d~%d" % s.range)
+		host.txt("공격 %d  방어 %d  이동 %d  사거리 %s" % [s.atk, s.def, s.move, r], 1054, 426, 16, host.MUTED, 338)
 	draw_commands(host)
-	host.box(1040, 653, 366, 106, Color("192a2b"), host.EDGE)
+	host.panel(1040, 653, 366, 106, host.INK, host.EDGE, false)
 	var last = host.b.logbook.slice(-3) if host.motion == null else host.motion.logbook
 	for i in last.size():
 		host.txt(last[i], 1056, 681 + i * 30, 17, host.PAPER if i == last.size() - 1 else host.MUTED, 338)
@@ -204,7 +249,7 @@ func draw_playback(host):
 	host.box(1058, 608, 327 * host.motion.elapsed / maxf(0.01, host.motion.duration), 5, color)
 
 func draw_commands(host):
-	host.box(1040, 461, 366, 181, Color("203637"), host.EDGE)
+	host.panel(1040, 461, 366, 181, host.PANEL, host.BRONZE, true)
 	if host.motion != null:
 		draw_playback(host)
 	elif host.b.phase == "enemy":
@@ -220,8 +265,13 @@ func draw_commands(host):
 			host.txt("거리 %d 이내 %s %d" % [r[1], "피해" if pwr < 0 else "회복", abs(pwr)], 1058, 535, 19)
 			host.txt(", ".join(host.b.skill_targets(host.selected, host.dest, host.target).map(host.b.name_of)), 1058, 565, 17, host.JADE, 328)
 		elif host.action == "potion":
-			host.txt("회복약  ·  체력 10 회복", 1058, 509, 21, host.JADE)
-			host.txt("부대 공용 1개를 소모합니다.", 1058, 550, 19)
+			if host.pack.is_v2():
+				var citem = host.b.next_consumable(host.selected, host.target)
+				host.txt("%s 사용" % str(citem.get("name", "소모품")), 1058, 509, 21, host.JADE)
+				host.txt(str(citem.get("desc", "체력을 회복합니다.")), 1058, 550, 18, host.PAPER, 326)
+			else:
+				host.txt("회복약  ·  체력 10 회복", 1058, 509, 21, host.JADE)
+				host.txt("부대 공용 1개를 소모합니다.", 1058, 550, 19)
 		elif host.action == "event":
 			host.paragraph(host.b.event_at(host.selected, host.dest).warning, 1056, 489, 332, 16)
 		elif host.action == "attack":
@@ -248,7 +298,7 @@ func draw_commands(host):
 		elif host.pack.is_v2() and not v2_sk.is_empty():
 			host.txt("× 공격   + 치료   ·   책략 또는 대상 클릭", 1058, 522, 16, host.MUTED, 330)
 			host.button("skill", "%s (%dMP)" % [v2_sk.name, int(v2_sk.get("mp", 0))], 1056, 531, 184, 42, false, host.b.skill_targets(host.selected, host.dest).is_empty())
-			host.button("potion", "회복약 ×%d" % host.b.potions, 1248, 531, 142, 42, false, not host.b.can_drink(host.selected))
+			host.button("potion", "소모품 ×%d" % host.b.consumable_count(), 1248, 531, 142, 42, false, not host.b.can_drink(host.selected))
 		elif host.pack.level > 1 and host.pack.kind(host.selected) in Battle.SKILLS:
 			var skill = Battle.SKILLS[host.pack.kind(host.selected)]
 			host.txt("× 공격   + 치료   ·   표시된 대상 클릭", 1058, 522, 16, host.MUTED, 330)
@@ -317,24 +367,28 @@ func draw_commands(host):
 			host.button("help", "전투 안내", 1056, 583, 334)
 
 func draw_status(host):
-	host.box(0, 851, 1440, 49, Color("1a2e2e"))
+	host.box(0, 851, 1440, 49, Color("1c1410"))
+	host.box(0, 851, 1440, 1, host.BRONZE)
 	var info = "전장  ·  " + host.pack.data.title
 	if host.motion != null:
 		info = host.b.name_of(host.motion.actor) + "   ·   " + Pack.label(host.motion.path.front()) + " → " + Pack.label(host.motion.path.back())
 	elif host.pack.inside(host.hover):
-		var t = host.pack.terrain(host.hover)
-		var price = host.pack.cost(host.selected, host.hover) if host.selected != "" else t.cost
-		var cost = "이동 %d" % price if price else "통행 불가"
-		if host.selected != "" and host.hover in host.reach.costs:
-			cost = "총 이동 %d" % host.reach.costs[host.hover]
-			if host.hover in host.reach.get("zoc_stops", {}):
-				cost += " (ZoC 정지)"
-		if host.attack_area.has("blocked") and host.hover in host.attack_area.blocked:
-			cost = host.barrier_text(host.hover)
-		info = "%s  %s   높이 %d   %s   방어 +%d" % [Pack.label(host.hover), t.name, host.pack.field.height(host.hover), cost, t.def]
-		var who = host.b.occupant(host.hover)
-		if who != "":
-			info += "    " + host.b.name_of(who)
+		if not host.b.fog.is_explored(host.hover):
+			info = "%s  미탐색 지역 (전장의 안개)" % Pack.label(host.hover)
+		else:
+			var t = host.pack.terrain(host.hover)
+			var price = host.pack.cost(host.selected, host.hover) if host.selected != "" else t.cost
+			var cost = "이동 %d" % price if price else "통행 불가"
+			if host.selected != "" and host.hover in host.reach.costs:
+				cost = "총 이동 %d" % host.reach.costs[host.hover]
+				if host.hover in host.reach.get("zoc_stops", {}):
+					cost += " (ZoC 정지)"
+			if host.attack_area.has("blocked") and host.hover in host.attack_area.blocked:
+				cost = host.barrier_text(host.hover)
+			info = "%s  %s   높이 %d   %s   방어 +%d" % [Pack.label(host.hover), t.name, host.pack.field.height(host.hover), cost, t.def]
+			var who = host.b.occupant(host.hover)
+			if who != "" and host.b.fog.unit_visible(host.b.units, who):
+				info += "    " + host.b.name_of(who)
 	host.txt(info, 37, 883, 18, host.GOLD, 540)
 	var hint = "휠 확대    우클릭 취소    Tab 다음    G 높이    Space 위협    F 속도    Esc 메뉴    F11 전체 화면"
 	if host.cell > host.fit_cell:

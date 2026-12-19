@@ -80,14 +80,18 @@ static func plan(b, id: String) -> Array:
 	var victim = ""
 	var zoc_on: bool = bool(p.rules().get("zoc", false))
 	var active_area = turn_area if zoc_on else area
+	var pat = b.attack_pattern(id)
+	var no_move_atk = bool(p.class_info(p.kind(id)).get("noMoveAttack", false))
 
 	for other in b.units:
 		var t = b.units[other]
 		if t.ai != "":
 			continue
 		var escort = Pack.label(t.pos) in b.stores if ai == "raid" else other == p.battle.win.actor
-		for tile in b.ring(t.pos, stats.range, true):
-			if not p.field.in_range(tile, t.pos, stats.range):
+		for tile in b.ring(t.pos, stats.range, true, pat):
+			if not p.field.in_range(tile, t.pos, stats.range, true, pat):
+				continue
+			if no_move_atk and tile != u.pos:
 				continue
 			if tile in area.costs:
 				var p_cost = area.costs[tile]

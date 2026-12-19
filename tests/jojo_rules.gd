@@ -126,5 +126,44 @@ func _initialize():
 	check(rain_dmg > sunny_dmg, "rain increases marine attack damage")
 	check(rain_move > sunny_move, "rain increases marine movement range (+1)")
 
+	# 9. Special attack patterns: surround (8-dir diagonal), line (2-tile straight), catapult (noMoveAttack)
+	check(b5.reaches("caocao", Pack.coord("D5"), Pack.coord("E4")), "lord surround pattern reaches diagonal E4")
+	check(not b5.reaches("xiahou", Pack.coord("D5"), Pack.coord("E4")), "horse diamond pattern cannot hit diagonal E4")
+	# Promote spear_e? Test heavy_spear line pattern directly via Field.in_range
+	check(p.field.in_range(Pack.coord("D5"), Pack.coord("F5"), [1, 2], true, "line"), "line pattern reaches 2 tiles straight")
+	check(not p.field.in_range(Pack.coord("D5"), Pack.coord("E4"), [1, 2], true, "line"), "line pattern rejects diagonal")
+	# Catapult noMoveAttack
+	p.campaign.roster["xun"]["class"] = "catapult"
+	p.refresh_stats()
+	var b6 = Battle.new(p)
+	b6.units.xun.pos = Pack.coord("C5")
+	check("spear_e" in b6.targets("xun", Pack.coord("C5")), "catapult attacks in place at range 3")
+	check(not "spear_e" in b6.targets("xun", Pack.coord("D5")), "catapult cannot attack after moving")
+
+	# 10. Camp shop purchase & battlefield consumable (herb cures status + heals)
+	var gold_before = p.campaign.gold
+	check(p.campaign.buy_item(p.data, "herb"), "buy herb from camp shop")
+	check(p.campaign.gold == gold_before - 120 and "herb" in p.campaign.inventory, "gold deducted & herb added")
+	b6.units.caocao.hp = 20
+	b6.apply_status("caocao", "taunted", 2)
+	check(b6.act("caocao", Pack.coord("D5"), "potion", "herb"), "use herb consumable in battle")
+	check(b6.units.caocao.hp == 32 and b6.units.caocao.statuses.is_empty(), "herb healed HP and cured status")
+
+	# 11. Warcraft 2-style 3-state Fog of War
+	var b7 = Battle.new(p)
+	check(b7.fog.active, "fog of war enabled on v2 pilot")
+	check(b7.fog.state_at(Pack.coord("D5")) == 2, "ally starting tile is VISIBLE")
+	check(b7.fog.state_at(Pack.coord("L5")) == 0, "far east tile starts UNEXPLORED")
+	check(not b7.fog.unit_visible(b7.units, "chen_gong"), "distant enemy chen_gong hidden in fog")
+	check(b7.fog.unit_visible(b7.units, "spear_e"), "nearby bridge enemy spear_e visible")
+	# Move marine_a east to reveal chen_gong, then retreat to verify EXPLORED (1) hides enemy again
+	b7.units.marine_a.pos = Pack.coord("H5")
+	b7.fog.recompute(p, b7.units, "sunny")
+	check(b7.fog.unit_visible(b7.units, "chen_gong"), "scouting reveals chen_gong")
+	b7.units.marine_a.pos = Pack.coord("C5")
+	b7.fog.recompute(p, b7.units, "sunny")
+	check(b7.fog.state_at(Pack.coord("I5")) == 1, "previously seen tile becomes EXPLORED (dimmed)")
+	check(not b7.fog.unit_visible(b7.units, "chen_gong"), "enemy in EXPLORED fog is hidden again")
+
 	print("JoJo Rules: ", checks, " checks, ", failed, " failures")
 	quit(1 if failed else 0)

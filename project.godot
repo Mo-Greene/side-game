@@ -1,14 +1,14 @@
 config_version=5
 
 [application]
-config/name="삼국지 나루의 깃발"
+config/name="삼국지 침착전"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="RiverBanner"
 run/main_scene="res://game/main.tscn"
 run/low_processor_mode=true
 run/low_processor_mode_sleep_usec=6500
 config/icon="res://art/banner.svg"
-boot_splash/bg_color=Color(0.055,0.09,0.102,1)
+boot_splash/bg_color=Color(0.094,0.071,0.055,1)
 boot_splash/show_image=false
 
 [display]
@@ -21,4 +21,4 @@ window/stretch/aspect="keep"
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
-environment/defaults/default_clear_color=Color(0.052,0.087,0.093,1)
+environment/defaults/default_clear_color=Color(0.082,0.063,0.051,1)

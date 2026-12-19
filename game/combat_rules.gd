@@ -92,7 +92,8 @@ static func can_counter(p, units: Dictionary, attacker: String, defender: String
 	var st = units[defender].get("statuses", {})
 	if st.has("confused") or st.has("paralyzed"):
 		return false
-	return p.field.in_range(def_pos, atk_pos, p.stats(defender).range)
+	var pat = str(p.class_info(p.kind(defender)).get("pattern", "diamond"))
+	return p.field.in_range(def_pos, atk_pos, p.stats(defender).range, true, pat)
 
 static func forecast_detail(p, units: Dictionary, id: String, dest: Vector2i, target: String, weather: String = "sunny") -> Dictionary:
 	var t = units[target]

@@ -48,10 +48,12 @@ func draw(host):
 	var slide = (1.0 - enter) * 180.0 - (1.0 - leave) * 120.0
 	var y = 290.0
 	var h = 216.0
-	host.box(0, 0, 1440, 900, Color(0.03, 0.06, 0.07, 0.42 * alpha))
-	host.box(0, y, 1440, h, Color(0.08, 0.16, 0.18, 0.94 * alpha))
-	host.box(0, y, 1440, 4, Color(host.GOLD, alpha))
-	host.box(0, y + h - 4, 1440, 4, Color(host.GOLD, alpha))
+	host.box(0, 0, 1440, 900, Color(0.04, 0.02, 0.02, 0.48 * alpha))
+	host.box(0, y, 1440, h, Color(0.13, 0.07, 0.06, 0.96 * alpha))
+	host.box(0, y, 1440, 3, Color(host.GOLD, alpha))
+	host.box(0, y + 6, 1440, 1, Color(host.BRONZE, alpha))
+	host.box(0, y + h - 7, 1440, 1, Color(host.BRONZE, alpha))
+	host.box(0, y + h - 3, 1440, 3, Color(host.GOLD, alpha))
 	var actor = str(current.get("actor", ""))
 	var tag = str(current.get("tag", ""))
 	var line = str(current.get("line", ""))
@@ -66,10 +68,10 @@ func draw(host):
 		host.draw_texture_rect_region(tex, pic_rect, Rect2((wh - crop) / 2.0, crop), Color(1, 1, 1, alpha))
 	elif actor in host.pack.data.actors:
 		host.portrait(actor, pic_rect, tag)
-	var tag_names = {"crit": "일격 필살", "skill": "책략 발동", "counter": "선제 반격", "smug": "궤변 팩폭", "noble": "명분 일갈", "duel": "일기토"}
+	var tag_names = {"crit": "필살 일격", "skill": "책략 발동", "counter": "선제 반격", "smug": "패도 일갈", "noble": "왕도 일갈", "duel": "일기토"}
 	var badge = tag_names.get(tag, "결전")
 	var name_str = host.b.name_of(actor) if host.b != null and actor in host.pack.data.actors else actor
-	host.txt(badge, 420.0 + slide * 0.4, y + 58, 22, Color(host.GOLD, alpha), 320, 0, host.bold)
+	host.txt(badge, 420.0 + slide * 0.4, y + 58, 22, Color(host.GOLD, alpha), 320, 0, host.title)
 	host.txt(name_str, 420.0 + slide * 0.4, y + 108, 44, Color(host.PAPER, alpha), 480, 0, host.title)
-	host.txt("“" + line + "”", 420.0 + slide * 0.4, y + 168, 28, Color(host.JADE, alpha), 920, 0, host.bold)
+	host.txt("“" + line + "”", 420.0 + slide * 0.4, y + 168, 26, Color("f6dfaa", alpha), 920, 0, host.title)
 	host.txt("Space · 건너뛰기", 1180, y + h - 18, 16, Color(host.MUTED, alpha), 220, 2)

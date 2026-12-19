@@ -1,205 +1,303 @@
 extends RefCounted
 
-# Hand-drawn pixel layers. Each row uses a shared outline and a faction palette.
-const BODY = [
-"      kk           ",
-"     krrk          ",
-"     krkk          ",
-"    kggggkk        ",
-"   kclllccck       ",
-"   kcccccgsck      ",
-"  kccggggggggk     ",
-"  kskhhfhhffk      ",
-"  kskhfkkffkk      ",
-"  kskhfkkffkk      ",
-"   kkshffffhk      ",
-"  kcgkkhhkkk       ",
-" kcllcgggccsk      ",
-" kccckcscsksk      ",
-" kgggkhccckfk      ",
-" kffhkgwwggkk      ",
-"  kkcccsccsk       ",
-"  kccscccscsk      ",
-"  kgggggggggk      ",
-"   kwwk  kwwk      ",
-"   kkkk  kkkkk     "]
-const HORSE = [
-"              k  k   ",
-"             kwkkwk  ",
-"           kkkbwwbk  ",
-"          kwbbbbbfbk ",
-"        kkkwbkbwkbbk ",
-"  kkkkkkggkwbbgggbbk ",
-" kwbbbggrrgwbbbkghhk ",
-"kkbbbggrrrggbbbk kk  ",
-"kwwbbbggrrgbbbk      ",
-"kwkbbbwgggwbbbk      ",
-"k kbbwwwwwwbkbbk     ",
-"  kbwk   kbwk kbk    ",
-"  kwk    kwk  kkk    ",
-" kkk    kkk          "]
-const CART = [
-"      kkkk         ",
-"    kkggggkk       ",
-"   kgfgfggggk      ",
-"  kgfgfggghghk     ",
-"  kgfgfggghghk     ",
-" kbbbbbbbbbbbbk    ",
-" kgghhggghhgggk    ",
-" kbwwwwwwwwwwbk    ",
-" kgbkkkgggkkkggkkk ",
-" kkkghgkkkghgkkkkk ",
-"  khwbgkkhwbgk     ",
-"  kgbghkkgbghk     ",
-"   kkkk  kkkk      "]
-const TREE = [
-"      a      ",
-"     aba     ",
-"    abca     ",
-"   abccca    ",
-"  abcaccda   ",
-"    abcda    ",
-"   abcccda   ",
-"  abccaccda  ",
-" abccddccdda ",
-"   abccdda   ",
-"  abccccdda  ",
-" abccddccdda ",
-"abccdddcdddda",
-"  addddddda  ",
-"     kwk     ",
-"     kwk     "]
-
-static func _paint(im, rows, x, y, pal):
-	for j in rows.size():
-		for i in rows[j].length():
-			var key = rows[j][i]
-			if key != " ":
-				im.set_pixel(x+i,y+j,Color(pal[key]))
-
+# Classic 16-bit Koei Sangokushi style pixel units (48x48) & dithered terrain tiles (48x48).
 const POSES = ["idle","stride","push","ready","strike","hurt","cast"]
-const RUN = [
-	["  kwwk   kwwk      ","  kkkk    kkkk     "],
-	["    kwk kwwk       ","    kkk kkkk       "]]
-const GALLOP = [
-	[" kbwk     kbwk  kbk  ","kwk       kwk    kwk ","kkk      kkk     kkk "],
-	["   kwk   kbwk kbk    ","    kwk  kwk kwk     ","    kkk  kkk kkk     "]]
 
-static func _body(im,pal,y,pose):
-	var lean = {"ready":-1,"hurt":-2,"strike":2,"cast":1}.get(pose,0)
-	var crouch = int(pose in ["ready","hurt","push"])
-	var head = BODY.slice(0,11)
-	if pose=="hurt":
-		head[8] = "  kskhfhkffhk      "
-		head[9] = "  kskhfkffkkk      "
-	_paint(im,head,5+lean,y+crouch,pal)
-	_paint(im,BODY.slice(11,19),5+signi(lean),y+11+crouch,pal)
-	var feet = BODY.slice(19)
-	if pose in ["stride","strike","ready"]:
-		feet = RUN[0]
-	elif pose=="push":
-		feet = RUN[1]
-	_paint(im,feet,5,y+19+crouch,pal)
+# 3.5-head proportioned classic warrior body (24x36 logical pixels)
+const WARRIOR = [
+"          kkkk          ",
+"         khhggk         ",
+"        kccggcck        ",
+"        kcccccck        ",
+"        kskffksk        ",
+"        kkfkkfkk        ",
+"         kffffk         ",
+"        kskddksk        ",
+"      kkkccggcckkk      ",
+"     kcllcggggcllck     ",
+"    kclccccggcccclck    ",
+"    kcckccggggcckcck    ",
+"    ksskccggggcckssk    ",
+"    kffkccggggcckffk    ",
+"     kk kccggcck kk     ",
+"        kggggggk        ",
+"       kcccrrccck       ",
+"       kclccccsck       ",
+"      kclccggccsck      ",
+"      kccckggkccck      ",
+"      ksssk  ksssk      ",
+"       kwwk  kwwk       ",
+"       kbbk  kbbk       ",
+"       kbbk  kbbk       ",
+"      kbbbk  kbbbk      ",
+"      kkkkk  kkkkk      "
+]
+
+const WARRIOR_RUN_A = [
+"      ksssk   ksssk     ",
+"     kwwk      kwwk     ",
+"    kbbk        kbbk    ",
+"   kbbbk        kbbk    ",
+"   kkkkk        kkkk    "
+]
+
+const WARRIOR_RUN_B = [
+"        kssskksssk      ",
+"        kwwk kwwk       ",
+"       kbbk   kbbk      ",
+"       kbbk   kbbbk     ",
+"       kkkk   kkkkk     "
+]
+
+const MOUNT = [
+"                  k  k    ",
+"                 kbkkbk   ",
+"               kkbwwbbk   ",
+"              kbbbbbbfbk  ",
+"            kkkbwbkwwbbk  ",
+"    kkkkkkkkggkbwbbggbbk  ",
+"   kbbbbbbggrrgbbbbbkggk  ",
+"  kbbbbbbggrrrggbbbbk kk  ",
+" kwwbbbbbgggrrggbbbk      ",
+" kbkbbbbbbgggggbbbbk      ",
+" k kbbbbwwwwwwbbbbbk      ",
+"    kbbwk    kbbwk kbk    ",
+"    kbbk      kbbk  kkk   ",
+"   kbbk        kbbk       ",
+"   kkkk        kkkk       "
+]
+
+const MOUNT_GALLOP = [
+"   kbbwk      kbbwk  kbk  ",
+"  kbbk         kbbk   kbk ",
+" kbbk           kbbk  kkk ",
+" kkkk           kkkk      "
+]
+
+const WAGON = [
+"        kkkkkk          ",
+"      kkggggggkk        ",
+"     kggggggggggk       ",
+"    kgffgggggghghk      ",
+"    kgffgggggghghk      ",
+"   kbbbbbbbbbbbbbbk     ",
+"   kggghhgggghhgggk     ",
+"   kbbwwwwwwwwwwbbk     ",
+"  kggbkkkkggggkkkkggkk  ",
+"  kkkkghggkkkkghggkkkk  ",
+"   khhwbbgkkhhwbbgk     ",
+"   kggbgghkkggbgghk     ",
+"    kkkkk    kkkkk      "
+]
+
+static func _paint(im: Image, rows: Array, x: int, y: int, pal: Dictionary):
+	var w = im.get_width()
+	var h = im.get_height()
+	for j in rows.size():
+		var py = y + j
+		if py < 0 or py >= h:
+			continue
+		var row: String = rows[j]
+		for i in row.length():
+			var px = x + i
+			if px < 0 or px >= w:
+				continue
+			var key = row[i]
+			if key != " " and key in pal:
+				im.set_pixel(px, py, Color(pal[key]))
+
+static func _draw_warrior(im: Image, pal: Dictionary, x0: int, y0: int, pose: String):
+	var lean = {"ready": -1, "hurt": -2, "strike": 2, "cast": 1}.get(pose, 0)
+	var crouch = int(pose in ["ready", "hurt", "push"])
+	var head = WARRIOR.slice(0, 8)
+	var torso = WARRIOR.slice(8, 20)
+	var legs = WARRIOR.slice(20)
+	if pose in ["stride", "strike", "ready"]:
+		legs = WARRIOR_RUN_A
+	elif pose == "push":
+		legs = WARRIOR_RUN_B
+	_paint(im, head, x0 + lean, y0 + crouch, pal)
+	_paint(im, torso, x0 + signi(lean), y0 + 8 + crouch, pal)
+	_paint(im, legs, x0, y0 + 20 + crouch, pal)
 
 static func unit(kind, enemy, pose="idle"):
-	var im = Image.create(32,32,false,Image.FORMAT_RGBA8)
-	var pal = {"k":"201f24","b":"ad6645","w":"603c35","f":"ffdaa0","h":"d99863","g":"f7c568","s":"526074","r":"ec5136","c":"3276a4","l":"8bddec"}
+	var im = Image.create(48, 48, false, Image.FORMAT_RGBA8)
+	# Classic KOEI 16-bit palette: deep Wei navy vs warm crimson/ochre enemy, realistic steel & leather.
+	var pal = {
+		"k": "12100e", "b": "4a3425", "w": "7a5438", "d": "9e724e",
+		"f": "e8bd8e", "h": "b88b5a", "g": "c7a048", "s": "2b3847",
+		"r": "9e2b20", "c": "264c82", "l": "5989c4", "m": "e6eef5", "n": "94a6b5"
+	}
 	if enemy:
-		pal.merge({"c":"ba4130","l":"ff9060","r":"f7b043"},true)
+		pal.merge({"c": "9e351c", "l": "d66b38", "s": "4a2015", "r": "d9a13b", "g": "cfa042"}, true)
 	if kind == "medic":
-		pal.merge({"c":"eae5c9","l":"ffffff","g":"64cfad","s":"419782"},true)
-	var armed = pose not in ["ready","strike","cast"]
+		pal.merge({"c": "d8d0bc", "l": "f2ecdc", "s": "7d7564", "g": "b59246", "r": "3c6c8c" if not enemy else "8c2f24"}, true)
+	var armed = pose not in ["ready", "strike", "cast"]
 	if kind == "cart":
-		var wagon = CART.duplicate()
-		if pose in ["stride","push"]:
-			wagon[9] = " kkkgwgkkkgwgkkkkk "
-			wagon[10] = "  khghgkkhghgk     "
-			wagon[11] = "  kgwgkkkgwgkk     "
-		_paint(im,wagon,6,12+int(pose=="push"),pal)
+		var w = WAGON.duplicate()
+		if pose == "push":
+			_paint(im, w, 12, 21, pal)
+		else:
+			_paint(im, w, 12, 20, pal)
 	elif kind == "horse":
-		_body(im,pal,1,pose)
-		_paint(im,HORSE.slice(0,11),5,13,pal)
-		var legs = HORSE.slice(11)
-		if pose in ["stride","strike"]:
-			legs = GALLOP[0]
-		elif pose in ["push","ready"]:
-			legs = GALLOP[1]
-		_paint(im,legs,5,24,pal)
+		_draw_warrior(im, pal, 11, 4, pose)
+		_paint(im, MOUNT.slice(0, 11), 9, 21, pal)
+		var mlegs = MOUNT_GALLOP if pose in ["stride", "strike", "push"] else MOUNT.slice(11)
+		_paint(im, mlegs, 9, 32, pal)
 		if armed:
-			_paint(im,["  k  "," kgk ","kgggk"," kkk "," kwk "," kwk "," kwk "," kwk "," kwk "," kwk "," kwk "," kwk "," kwk "," kwk "],21,1,pal)
+			# Steel polearm / glaive
+			_paint(im, [
+				"   kk  ",
+				"  kmmk ",
+				" kmmnk ",
+				" kmngk ",
+				"  kggk ",
+				"  krrk ",
+				"   kwk ",
+				"   kwk ",
+				"   kwk ",
+				"   kwk ",
+				"   kwk ",
+				"   kwk ",
+				"   kwk ",
+				"   kwk ",
+				"   kwk ",
+				"   kwk ",
+				"   kwk ",
+				"   kwk "
+			], 32, 4, pal)
 	else:
-		_body(im,pal,5,pose)
+		_draw_warrior(im, pal, 11, 13, pose)
 		if kind == "bow":
 			if armed:
-				_paint(im,["kgk    ","kwgk   ","k kgk  ","k  kgk ","k   kgk","k   kwk","k   kwk","hwwwwgg","k   kwk","k   kwk","k  kgk ","k kgk  ","kwgk   ","kgk    "],19,10,pal)
-			_paint(im,["krrk "," kwkk","  kwk"],6,5,pal)
+				# Crossbow / composite bow in dark wood & steel
+				_paint(im, [
+					" kggk   ",
+					" kwwgk  ",
+					" k kwk  ",
+					" k  kwk ",
+					" k  kwk ",
+					" kmmnwk ",
+					" kwwwgg ",
+					" k  kwk ",
+					" k  kwk ",
+					" k kwk  ",
+					" kwwgk  ",
+					" kggk   "
+				], 30, 20, pal)
+			# Quiver on back
+			_paint(im, ["krrk", "kwwk", "kbbk"], 10, 18, pal)
 		elif kind == "medic":
 			if armed:
-				_paint(im,["  kkk "," kglgk"," kgkgk","  kgk ","  kwk ","  kwk ","  kwk ","  kwk ","  kwk ","  kwk ","  kwk ","  kwk ","  kwk ","  kwk ","  kwk ","  kwk "],19,9,pal)
+				# Feather fan / jade staff
+				_paint(im, [
+					"  kkkk ",
+					" kmmmmk",
+					" kmllmk",
+					"  kggk ",
+					"   kwk ",
+					"   kwk ",
+					"   kwk ",
+					"   kwk ",
+					"   kwk ",
+					"   kwk ",
+					"   kwk ",
+					"   kwk ",
+					"   kwk ",
+					"   kwk ",
+					"   kwk "
+				], 32, 18, pal)
 		else:
 			if armed:
-				_paint(im,["  k  "," kfk "," kfgk","kffgk","kgggk"," kkk ","krrrk","krkk "," kwk "," kwk "," kwk "," kwk "," kwk "," kwk "," kwk "," kwk "," kwk "," kwk "," kwk "," kwk "," kwk "," kwk "],19,3,pal)
-			_paint(im,[" kgggk ","kgllcgk","kgcccgk","kgcgcgk"," kgcgk ","  kgk  "],6 if pose=="ready" else 5,17,pal)
+				# Classic JoJo-den curved steel sabre (환수도) held up + round shield
+				_paint(im, [
+					"    kk ",
+					"   kmmk",
+					"  kmmnk",
+					"  kmmnk",
+					" kmmnk ",
+					" kmmnk ",
+					" kmnk  ",
+					" kggk  ",
+					"  kwk  "
+				], 32, 14, pal)
+			# Round iron/wood shield on left arm
+			_paint(im, [
+				"  kkkk  ",
+				" kgllgk ",
+				" kgccgk ",
+				" kgcggk ",
+				" kgccgk ",
+				"  kggk  ",
+				"   kk   "
+			], 9, 24, pal)
 	return ImageTexture.create_from_image(im)
 
+# Deterministic 2D hash noise for realistic Koei-style organic dithered grass/dirt/forest tiles.
+static func _h(x: int, y: int, s: int) -> float:
+	var n = (x * 374761393 + y * 668265263 + s * 1442695041) & 0x7fffffff
+	n = ((n ^ (n >> 13)) * 1274126177) & 0x7fffffff
+	return float((n ^ (n >> 16)) & 0xffff) / 65535.0
+
 static func tile(symbol, seed_value):
-	var rng = RandomNumberGenerator.new()
-	rng.seed = seed_value + 137
-	var im = Image.create(40,40,false,Image.FORMAT_RGBA8)
-	var river = symbol in ["~","w","="]
-	var base = Color("448b93") if river else Color("a3ad72").lerp(Color("8fa563"),rng.randf()*0.7)
-	if symbol == "T":
-		base = Color("758e58")
-	im.fill(base)
-	for i in 65:
-		var x = rng.randi_range(1,37)
-		var y = rng.randi_range(0,39)
-		var color = base.lightened(rng.randf()*0.16) if i%2 else base.darkened(rng.randf()*0.10)
-		im.fill_rect(Rect2i(x,y,mini(40-x,rng.randi_range(2,9) if river else 2),1),color)
-		if not river and i%7 == 0 and y>1:
-			im.set_pixel(x,y-1,base.darkened(0.17))
-			im.set_pixel(x+1,y-2,base.darkened(0.13))
-	if river:
-		for i in 7:
-			var x = rng.randi_range(0,31)
-			var y = rng.randi_range(1,39)
-			im.fill_rect(Rect2i(x,y,6,1),Color("82c3bf"))
-			im.fill_rect(Rect2i(x+6,y-1,2,1),Color("82c3bf"))
-	match symbol:
-		"r":
-			for x in 40:
-				var offset = rng.randi_range(-2,2)
-				for y in range(6+offset,34+offset):
-					var tone = Color("cbb37a") if y not in [12,13,26,27] else Color("b19863")
-					im.set_pixel(x,y,tone.darkened(rng.randf()*0.058))
-			for i in 16:
-				im.fill_rect(Rect2i(rng.randi_range(0,37),rng.randi_range(7,33),3,1),Color("dfc38a"))
-		"p":
-			for y in range(4,39,5):
-				for x in range(1,37,5):
-					var n = rng.randi_range(0,1)
-					im.fill_rect(Rect2i(x+n,y-2,2,4),Color("8e8447"))
-					im.set_pixel(x+n,y-3,Color("ecd380"))
-					im.set_pixel(x+n+1,y-2,Color("d7b864"))
-					im.set_pixel(x+n+2,y-1,Color("dac46c"))
-		"T":
-			var pal = {"a":"355442","b":"91ae57","c":"52804c","d":"385e42","k":"384133","w":"81583c"}
-			for v in [Vector2i(4,3),Vector2i(20,1),Vector2i(1,17),Vector2i(22,17),Vector2i(12,20)]:
-				_paint(im,TREE,v.x,v.y,pal)
-		"w":
-			for i in 13:
-				var x = rng.randi_range(0,34)
-				var y = rng.randi_range(7,32)
-				im.fill_rect(Rect2i(x,y,6,3),Color("2d6266"))
-				im.fill_rect(Rect2i(x+1,y-1,4,3),Color("bfba92"))
-		"=":
-			im.fill_rect(Rect2i(0,5,40,32),Color("584238"))
-			for x in range(0,40,5):
-				im.fill_rect(Rect2i(x,6,4,26),Color("cb945b"))
-				im.fill_rect(Rect2i(x,6,1,26),Color("ebba7a"))
-			for y in [6,31]:
-				im.fill_rect(Rect2i(0,y,40,2),Color("98613e"))
-				for x in [1,34]:
-					im.fill_rect(Rect2i(x,y-3,5,6),Color("694031"))
-					im.fill_rect(Rect2i(x,y-3,5,2),Color("f0b865"))
+	var sz = 48
+	var im = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var s = int(seed_value) * 97 + 31
+	var river = symbol in ["~", "w", "="]
+	for y in sz:
+		for x in sz:
+			# Multi-octave organic pixel noise (matches reference Koei grass/dirt grain)
+			@warning_ignore("integer_division")
+			var macro = _h(x / 6, y / 6, s + 3)
+			@warning_ignore("integer_division")
+			var mid = _h(x / 3, y / 3, s + 11)
+			var fine = _h(x, y, s + 29)
+			var v = macro * 0.42 + mid * 0.33 + fine * 0.25
+			var col: Color
+			if river:
+				col = Color("1f4661").lerp(Color("346a87"), v)
+				if fine > 0.90 and (y % 4 == 0):
+					col = col.lightened(0.24)
+			elif symbol == "T":
+				# Deep moss-forest ground matching reference upper-right woods
+				col = Color("1d340d").lerp(Color("3e6018"), v)
+				if fine < 0.22:
+					col = col.darkened(0.22)
+			elif symbol in ["r", "s"]:
+				# Packed earth / fortress courtyard dirt matching reference center
+				col = Color("7c6e53").lerp(Color("a39574"), v)
+				if fine > 0.88:
+					col = Color("b5a785")
+				elif fine < 0.14:
+					col = Color("665a43")
+			elif symbol == "p":
+				# Golden-olive harvest field
+				col = Color("6b6928").lerp(Color("9c933c"), v)
+				if (x + y * 2) % 5 == 0 and fine > 0.55:
+					col = Color("b8aa4d")
+			else:
+				# Classic JoJo-den dense olive-green battlefield grass (reference image exact tone)
+				col = Color("3c5a14").lerp(Color("6c8d24"), v)
+				if fine > 0.86:
+					col = col.lightened(0.10)
+				elif fine < 0.18:
+					col = col.darkened(0.16)
+			im.set_pixel(x, y, col)
+	if symbol == "w":
+		var rng = RandomNumberGenerator.new()
+		rng.seed = s + 501
+		for i in 18:
+			var rx = rng.randi_range(2, sz - 8)
+			var ry = rng.randi_range(4, sz - 6)
+			im.fill_rect(Rect2i(rx, ry, 5, 3), Color("284c59"))
+			im.fill_rect(Rect2i(rx + 1, ry, 3, 2), Color("9e9373"))
+	elif symbol == "=":
+		im.fill_rect(Rect2i(0, 6, sz, sz - 12), Color("3c2b1e"))
+		for x in range(0, sz, 6):
+			im.fill_rect(Rect2i(x, 8, 5, sz - 16), Color("8c663e"))
+			im.fill_rect(Rect2i(x, 8, 1, sz - 16), Color("b58c59"))
+			im.fill_rect(Rect2i(x + 4, 8, 1, sz - 16), Color("593f26"))
+		for ry in [6, sz - 9]:
+			im.fill_rect(Rect2i(0, ry, sz, 3), Color("4f3622"))
+			im.fill_rect(Rect2i(0, ry, sz, 1), Color("bd9560"))
 	return ImageTexture.create_from_image(im)

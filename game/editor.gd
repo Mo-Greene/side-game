@@ -3,9 +3,9 @@ extends Control
 # The draft always belongs to a new pack. Source files are read-only here.
 signal closed(saved_id)
 const Pack = preload("res://game/pack.gd")
-const GOLD = Color("ebc276")
-const JADE = Color("94e2c5")
-const INK = Color("13272a")
+const GOLD = Color("e0b863")
+const JADE = Color("72b4d4")
+const INK = Color("18120e")
 var host
 var data
 var draft_id
@@ -109,8 +109,8 @@ func setup(game):
 	theme.default_font = host.face
 	theme.default_font_size = 18
 	for cls in ["Button","OptionButton","LineEdit","TextEdit"]:
-		theme.set_stylebox("normal",cls,_style(Color("264345") if cls in ["Button","OptionButton"] else Color("0e2022")))
-		theme.set_stylebox("hover",cls,_style(Color("3c5c57")))
+		theme.set_stylebox("normal",cls,_style(Color("2f231b") if cls in ["Button","OptionButton"] else Color("1c1410")))
+		theme.set_stylebox("hover",cls,_style(Color("4a3628")))
 	_label("시나리오 공방   /   "+draft_id,35,26,335)
 	_put(pack_name,373,21,422,42)
 	pack_name.text = data.title
@@ -503,7 +503,7 @@ func _draw():
 			else:
 				draw_texture_rect(host.tiles.get(key+"0",host.tiles[".0"]),r,false)
 				if key in ["#","G","C","B","^","g","m"]:
-					draw_texture_rect(host.ground.scenery("C" if key=="B" else key,10 if key=="#" else 0),r,false)
+					draw_texture_rect(host.ground.scenery(key,10 if key=="#" else 0),r,false)
 				if key=="s":
 					for line in 5:
 						draw_line(r.position+Vector2(0.2,0.16+line*0.15)*cell,r.position+Vector2(0.8,0.16+line*0.15)*cell,INK,2)

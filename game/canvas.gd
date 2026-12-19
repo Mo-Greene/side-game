@@ -5,21 +5,24 @@ const Playback = preload("res://game/playback.gd")
 const Effects = preload("res://game/effects.gd")
 const Art = preload("res://game/art.gd")
 const CombatRules = preload("res://game/combat_rules.gd")
-const GOLD = Color("ecbf73")
-const PAPER = Color("fff1cf")
-const JADE = Color("93e2c5")
-const MUTED = Color("a6b8ad")
-const RED = Color("ff9277")
-const INK = Color("142629")
-const EDGE = Color("536259")
+const GOLD = Color("e0b863")
+const BRONZE = Color("8c6b3f")
+const PAPER = Color("f3e5c3")
+const JADE = Color("72b4d4")
+const MUTED = Color("b29f80")
+const RED = Color("d95b43")
+const INK = Color("18120e")
+const PANEL = Color("241b16")
+const PANEL_ALT = Color("2c211b")
+const EDGE = Color("6e5435")
 const MAP_WINDOW = Rect2(0,87,1028,764)
 const MAP_CENTER = Vector2(532,473)
 const MAP_FIT = Vector2(922,688)
 const MAX_CELL = 122.0
 const NAMES = {"bow":"궁병","spear":"창병","horse":"기병","medic":"의원","cart":"수레"}
-var face = SystemFont.new()
-var bold = SystemFont.new()
-var title = SystemFont.new()
+var face: Font = SystemFont.new()
+var bold: Font = SystemFont.new()
+var title: Font = SystemFont.new()
 var buttons = []
 var ground = preload("res://game/landscape.gd").new()
 var ground_draws:
@@ -86,11 +89,16 @@ func portrait(id,rect,mood=""):
 		draw_texture_rect(sprites["a"+vis+"idle"],rect,false)
 
 func init_canvas():
-	face.font_names = ["Malgun Gothic","Noto Sans CJK KR"]
-	bold.font_names = face.font_names
-	bold.font_weight = 700
-	title.font_names = ["Batang","NanumMyeongjo","Malgun Gothic"]
-	title.font_weight = 700
+	if OS.has_feature("web") and ResourceLoader.exists("res://art/fonts/GowunBatang-Regular.ttf"):
+		face = load("res://art/fonts/GowunBatang-Regular.ttf")
+		bold = load("res://art/fonts/GowunBatang-Bold.ttf")
+		title = bold
+	else:
+		face.font_names = ["Malgun Gothic","Noto Sans CJK KR"]
+		bold.font_names = face.font_names
+		bold.font_weight = 700
+		title.font_names = ["Batang","NanumMyeongjo","Malgun Gothic"]
+		title.font_weight = 700
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ground.show_behind_parent = true
 	add_child(ground)
@@ -102,7 +110,7 @@ func init_canvas():
 		for prefix in ["a","e"]:
 			for pose in Art.POSES:
 				sprites[prefix+kind+pose] = Art.unit(kind,prefix=="e",pose)
-	for symbol in [".","~","w","=","T","p","r"]:
+	for symbol in [".","~","w","=","T","p","r","s"]:
 		for i in 6:
 			tiles[symbol+str(i)] = Art.tile(symbol,i)
 
@@ -166,6 +174,36 @@ func box(x,y,w,h,c,border=null):
 	if border != null:
 		draw_rect(r,border,false,1.0)
 
+# Classic Koei Sangokushi frame: lacquer body, bevel edges, inner bronze trim, corner studs.
+func panel(x,y,w,h,bg=PANEL,outer=GOLD,ornate=true):
+	var r = Rect2(x,y,w,h)
+	draw_rect(r,bg)
+	draw_line(Vector2(x,y),Vector2(x+w,y),Color("4a3828"),2.0)
+	draw_line(Vector2(x,y),Vector2(x,y+h),Color("4a3828"),2.0)
+	draw_line(Vector2(x,y+h),Vector2(x+w,y+h),Color("0d0907"),2.0)
+	draw_line(Vector2(x+w,y),Vector2(x+w,y+h),Color("0d0907"),2.0)
+	draw_rect(r,outer,false,1.5)
+	if w>24 and h>24:
+		draw_rect(r.grow(-4),EDGE,false,1.0)
+	if ornate and w>=64 and h>=64:
+		for pt in [Vector2(x+5,y+5),Vector2(x+w-5,y+5),Vector2(x+5,y+h-5),Vector2(x+w-5,y+h-5)]:
+			draw_rect(Rect2(pt-Vector2(2,2),Vector2(4,4)),GOLD)
+
+# Classic JoJo-den alignment bar: Blue (왕도/충의, -100) <-> Red (패도/간웅, +100).
+func alignment_bar(x,y,w,h,val:int):
+	var r = Rect2(x,y,w,h)
+	draw_rect(r,INK)
+	var mid = x + w * 0.5
+	var ratio = clampf(float(val) / 100.0, -1.0, 1.0)
+	if ratio < 0.0:
+		var fw = (w * 0.5 - 2.0) * absf(ratio)
+		draw_rect(Rect2(mid - fw, y + 2, fw, h - 4), Color("2e6da4"))
+	elif ratio > 0.0:
+		var fw = (w * 0.5 - 2.0) * ratio
+		draw_rect(Rect2(mid, y + 2, fw, h - 4), Color("b83b2a"))
+	draw_line(Vector2(mid, y - 2), Vector2(mid, y + h + 2), GOLD, 2.0)
+	draw_rect(r, BRONZE, false, 1.2)
+
 func txt(s,x,y,sz=20,c=PAPER,w=0,align=0,f=null):
 	var font = face if f == null else f
 	var text = str(s)
@@ -195,13 +233,23 @@ func paragraph(s,x,y,w,sz=19,c=PAPER):
 func button(id,s,x,y,w,h=42,accent=false,disabled=false):
 	var r = Rect2(x,y,w,h)
 	var hot = r.has_point(mouse) and not disabled
-	var bg = Color("dfb66a") if accent else Color("253f40")
+	var bg = Color("8c2d21") if accent else Color("2f231b")
+	var hi = Color("c95742") if accent else Color("544030")
+	var lo = Color("47140e") if accent else Color("120c09")
 	if disabled:
-		bg = Color("263332")
+		bg = Color("211b17")
+		hi = Color("302822")
+		lo = Color("110d0b")
 	elif hot:
-		bg = bg.lightened(0.16)
-	box(x,y,w,h,bg,GOLD if hot or accent else EDGE)
-	txt(s,x,y+h/2.0+7,19,MUTED if disabled else (INK if accent else PAPER),w,1,bold)
+		bg = bg.lightened(0.18)
+		hi = GOLD
+	draw_rect(r,bg)
+	draw_line(Vector2(x+1,y+1),Vector2(x+w-1,y+1),hi,1.5)
+	draw_line(Vector2(x+1,y+1),Vector2(x+1,y+h-1),hi,1.5)
+	draw_line(Vector2(x+1,y+h-1),Vector2(x+w-1,y+h-1),lo,1.5)
+	draw_line(Vector2(x+w-1,y+1),Vector2(x+w-1,y+h-1),lo,1.5)
+	draw_rect(r,GOLD if hot or accent else BRONZE,false,1.2)
+	txt(s,x,y+h/2.0+7,19,MUTED if disabled else (Color("fff3d4") if accent or hot else PAPER),w,1,bold)
 	if not disabled:
 		buttons.append([r,id])
 
@@ -240,6 +288,34 @@ func sprite(id,center,side,done=false,pose="idle",modulate_color=Color.WHITE,fac
 	if flip:
 		r.size.x = -r.size.x
 	draw_texture_rect(sprites[key],r,false,(Color("9daca1") if done else Color.WHITE)*modulate_color)
+
+func _cursor_brackets(v, color, width = 2.5):
+	var r = tile_rect(v).grow(-2)
+	var L = minf(cell * 0.24, 16.0)
+	var p = r.position
+	var e = r.end
+	draw_line(p, p + Vector2(L, 0), color, width)
+	draw_line(p, p + Vector2(0, L), color, width)
+	draw_line(Vector2(e.x, p.y), Vector2(e.x - L, p.y), color, width)
+	draw_line(Vector2(e.x, p.y), Vector2(e.x, p.y + L), color, width)
+	draw_line(Vector2(p.x, e.y), Vector2(p.x + L, e.y), color, width)
+	draw_line(Vector2(p.x, e.y), Vector2(p.x, e.y - L), color, width)
+	draw_line(e, e - Vector2(L, 0), color, width)
+	draw_line(e, e - Vector2(0, L), color, width)
+
+func _draw_fog():
+	if b == null or not b.fog.active:
+		return
+	for y in pack.size.y:
+		for x in pack.size.x:
+			var v = Vector2i(x, y)
+			if not pack.inside(v):
+				continue
+			var st = b.fog.state_at(v)
+			if st == 0:
+				_paint_cell(v, Color("090706f4"), -0.5)
+			elif st == 1:
+				_paint_cell(v, Color("0d0a088a"), -0.5)
 
 func diamond(center,r,c):
 	draw_colored_polygon(PackedVector2Array([center+Vector2(0,-r),center+Vector2(r,0),center+Vector2(0,r),center+Vector2(-r,0)]),c)
@@ -400,40 +476,29 @@ func _unit(id):
 		done = false
 		if frame.arm and motion.active.style=="horse" and frame.power>0.1:
 			Effects.dust(self,center,frame.dir,motion.elapsed*9.0,"horse")
-	draw_set_transform(center,0,Vector2(1,0.32))
-	draw_circle(Vector2(0,cell*0.58),cell*0.36,Color("13221968")*Color(1,1,1,alpha))
-	draw_circle(Vector2(0,cell*0.50),cell*0.33,Color(team,alpha))
-	draw_arc(Vector2(0,cell*0.50),cell*0.33,0,TAU,32,Color(Color("e7dcbd"),alpha),2)
+	draw_set_transform(center,0,Vector2(1,0.34))
+	draw_circle(Vector2(0,cell*0.62),cell*0.26,Color("08060475")*Color(1,1,1,alpha))
 	draw_set_transform(Vector2.ZERO)
-	var m = center-Vector2(0,cell*0.072)
+	var m = center-Vector2(0,cell*0.04)
 	if frame!=null:
-		sprite(id,m,cell*1.04,false,frame.key,Color(frame.color,alpha),flip)
+		sprite(id,m,cell*1.02,false,frame.key,Color(frame.color,alpha),flip)
 		if frame.arm:
 			Effects.equipment(self,m,frame,motion.active,flip)
 	else:
-		sprite(id,m,cell*1.04,done,"idle",Color.WHITE,flip)
+		sprite(id,m,cell*1.02,done,"idle",Color("8c867b") if done else Color.WHITE,flip)
 	if alpha<0.70:
 		return
-	var pin = c+Vector2(-0.33,-0.31)*cell
-	if enemy:
-		diamond(pin,cell*0.134,team)
-		diamond(pin,cell*0.054,PAPER)
-	else:
-		draw_circle(pin,cell*0.11,INK if done else team)
-		if done:
-			draw_polyline(PackedVector2Array([pin+Vector2(-4,0),pin+Vector2(0,4),pin+Vector2(5,-4)]),JADE,2)
-		else:
-			draw_circle(pin,cell*0.042,GOLD if id in pack.battle.loseOnDeath else PAPER)
-	var w = cell*0.69
-	var y = c.y+cell*0.35
+	var w = cell*0.64
+	var y = c.y+cell*0.39
 	var hp_max = pack.stats(id).hp
-	box(c.x-w/2-1,y-1,w+2,cell*0.085+2,Color("1b2724"))
+	var bar_h = clampf(cell*0.065, 3.0, 5.0)
+	box(c.x-w/2-1,y-1,w+2,bar_h+2,Color("0c0907"))
 	if motion!=null and id in motion.impacts:
 		var event = motion.impacts[id]
 		var lag = smoothstep(0.065,0.38,motion.elapsed-event.time)
 		var trail = lerpf(event.hit.before,event.hit.hp,lag)
-		box(c.x-w/2,y,w*trail/hp_max,cell*0.085,Color("ffe8af"))
-	box(c.x-w/2,y,w*u.hp/hp_max,cell*0.085,RED if enemy else JADE)
+		box(c.x-w/2,y,w*trail/hp_max,bar_h,Color("e5c16a"))
+	box(c.x-w/2,y,w*u.hp/hp_max,bar_h,Color("c83e2b") if enemy else Color("3ca35a"))
 	var st = u.get("statuses",{})
 	if not st.is_empty():
 		var badge_map = {"confused":"혼","taunted":"도","rooted":"묶","paralyzed":"마","atk_up":"↑","def_up":"방"}
@@ -546,16 +611,17 @@ func draw_board():
 	var stop = preview_stop()
 	if selected!="" and selected in b.units:
 		_draw_preview(stop)
-		_paint_cell(b.units[selected].pos,Color("ffdf71"),2,4)
+		_cursor_brackets(b.units[selected].pos,GOLD,3.0)
 	if pack.inside(hover) and modal=="" and motion==null:
-		_paint_cell(hover,PAPER,2,2)
+		_cursor_brackets(hover,PAPER,2.2)
 	var units = visible_units()
 	var focus = motion.focus() if motion!=null else ""
 	for id in units:
-		if id!=focus:
+		if id!=focus and b.fog.unit_visible(units, id):
 			_unit(id)
-	if focus in units:
+	if focus in units and b.fog.unit_visible(units, focus):
 		_unit(focus)
+	_draw_fog()
 	if motion!=null:
 		Effects.action(self)
 		_damage_numbers()

@@ -10,7 +10,7 @@ const WEST = Vector2i.LEFT
 const DIRS = [NORTH,EAST,SOUTH,WEST]
 const WATER = ["w","~","="]
 const ROADS = ["r","s","=","G"]
-const SHADE = [Color("ffffff"),Color("fff6dc"),Color("f4e2b9"),Color("e2d1bc"),Color("e4d8d1")]
+const SHADE = [Color("ece8dc"),Color("e2dccb"),Color("d4cbb6"),Color("c7bca6"),Color("bdb39e")]
 
 var painter = Scenery.new()
 var props = {}
@@ -45,8 +45,8 @@ func _tile(v):
 	return Rect2(origin+p.field.top(v)*cell,Vector2.ONE*cell)
 
 func _backdrop():
-	draw_rect(Rect2(0,0,1440,900),Color("101e20"))
-	# Faint contour lines stay outside the playable outline.
+	draw_rect(Rect2(0,0,1440,900),Color("15100d"))
+	# Faint parchment map contour lines outside the playable battlefield.
 	for ring in 17:
 		var poly = PackedVector2Array()
 		for i in 121:
@@ -57,10 +57,10 @@ func _backdrop():
 				poly.append(pos)
 			else:
 				if poly.size()>1:
-					draw_polyline(poly,Color("80b79e12"),1)
+					draw_polyline(poly,Color("c8a36314"),1)
 				poly.clear()
 		if poly.size()>1:
-			draw_polyline(poly,Color("80b79e12"),1)
+			draw_polyline(poly,Color("c8a36314"),1)
 
 func _cliff(v,tile,key):
 	var south = v+SOUTH
@@ -131,37 +131,19 @@ func _water(v,key):
 	return props[token]
 
 func _road(v,tile,key):
-	var connected = []
-	for side in DIRS:
-		if _key(v+side) in ROADS:
-			connected.append(side)
-	if connected.is_empty():
-		connected = [NORTH,SOUTH] if key=="s" else [WEST,EAST]
-	elif connected.size()==1:
-		connected.append(-connected[0])
+	# Realistic dithered earth path edge blending instead of cartoon vector tubes.
 	var c = tile.get_center()
-	for layer in 3:
-		var color = [Color("998558"),Color("e2bf78"),Color("cfa96c")][layer]
-		var radius = cell*[0.31,0.274,0.238][layer]
-		draw_circle(c,radius,color)
-		for side in connected:
-			var to = c+Vector2(side)*cell*0.52
-			if _key(v+side) in ROADS:
-				to.y += (p.field.height(v)-p.field.height(v+side))*rise*0.5
-			draw_line(c,to,color,radius*2)
-	for k in 18:
-		var n = (v.x*7+v.y*3+k*k*11)%19
-		var dx = ((k*13+v.y*7)%29-14)*0.015
-		var dy = (n-9)*0.023
-		var pos = c+Vector2(dx,dy)*cell
-		draw_rect(Rect2(pos,Vector2(cell*(0.02+0.012*(k%5)),cell*0.022)),Color("efce89" if k%2 else "b89660"))
 	if key=="s":
-		var across = Vector2.RIGHT if NORTH in connected or SOUTH in connected else Vector2.DOWN
+		var connected = []
+		for side in DIRS:
+			if _key(v+side) in ROADS:
+				connected.append(side)
+		var across = Vector2.RIGHT if (NORTH in connected or SOUTH in connected) else Vector2.DOWN
 		var along = across.orthogonal()
 		for i in 5:
-			var a = c+(along*(i-2)*0.18-across*0.26)*cell
-			draw_line(a,a+across*cell*0.52,Color("765e4a"),cell*0.055)
-			draw_line(a+along*cell*0.04,a+(across*0.52+along*0.04)*cell,Color("ead097"),cell*0.028)
+			var a = c+(along*(i-2)*0.18-across*0.28)*cell
+			draw_line(a,a+across*cell*0.56,Color("594c3a"),cell*0.05)
+			draw_line(a+along*cell*0.03,a+(across*0.56+along*cell*0.03)*cell,Color("bfb291"),cell*0.024)
 
 func _bridge(v,tile):
 	var vertical = _key(v+WEST) in WATER and _key(v+EAST) in WATER
@@ -187,9 +169,8 @@ func _stamp(v,tile,key,variant):
 		if _key(v+DIRS[i]) in ["#","G","C"]:
 			links |= 1<<i
 	var style = links if key=="#" else (variant%4 if key in ["T","^","g","m"] else 0)
-	var sprite_key = "C" if key=="B" else key
 	var r = Rect2(tile.position-Vector2(0,cell*0.25),Vector2(cell,cell*1.25))
-	draw_texture_rect(scenery(sprite_key,style),r,false)
+	draw_texture_rect(scenery(key,style),r,false)
 
 func _draw():
 	draws+=1
@@ -216,20 +197,20 @@ func _draw():
 		var tile = item[1]
 		var key = item[2]
 		var variant = item[3]
-		var symbol = key if key in ["p","w","~"] else ("~" if key=="=" else ".")
+		var symbol = key if key in ["p","w","~","r","s"] else ("~" if key=="=" else ("r" if key in ["G","B","C"] else "."))
 		var height = p.field.height(v)
 		var tint = SHADE[height]
 		if key=="T":
-			tint *= Color("b5d4b9")
+			tint *= Color("98ad82")
 		if key=="g":
-			tint *= Color("ddffdc")
+			tint *= Color("d4deb4")
 		if key in ["#","G","C","B","^"]:
-			tint *= Color("cbbcac")
+			tint *= Color("d9d2c0")
 		if key=="m":
-			tint *= Color("a8cac7")
+			tint *= Color("9ab09e")
 		_surface(v,tile,_water(v,key) if key in WATER else tiles[symbol+str(variant)],tint)
 		_cliff(v,tile,key)
-		if key in ["r","s","G"]:
+		if key=="s":
 			_road(v,tile,key)
 		elif key=="=":
 			_bridge(v,tile)
@@ -241,13 +222,9 @@ func _draw():
 			if not p.inside(n):
 				continue
 			elif step>0:
-				draw_line(a-d,a+d,Color("dae3869e" if step==1 else "e6d298"),1.8)
+				draw_line(a-d,a+d,Color("c7bf9575" if step==1 else "d6c79c99"),1.5)
 			elif step<0 and side!=NORTH:
-				draw_line(a-d,a+d,Color("533d2b9e"),2.3 if step==-1 else 4.0)
-		# Faint cross marks preserve cell rhythm without boxing every tile.
-		var corner = tile.position
-		draw_line(corner,corner+Vector2.RIGHT*cell*0.15,Color("383a2440"),1)
-		draw_line(corner,corner+Vector2.DOWN*cell*0.15,Color("383a2440"),1)
+				draw_line(a-d,a+d,Color("3b2c1e88"),2.0 if step==-1 else 3.4)
 	for item in cells:
 		if item[2] in ["T","g","m","^","#","G","C","B"]:
 			_stamp(item[0],item[1],item[2],item[3])

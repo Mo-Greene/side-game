@@ -184,10 +184,17 @@ func first_blocker(a:Vector2i,b:Vector2i):
 			return v
 	return null
 
-func in_range(a,b,radius,bonus=true):
+func in_range(a,b,radius,bonus=true,pattern="diamond"):
 	if radius==null or not contains(a) or not contains(b):
 		return false
-	var distance = absi(a.x-b.x)+absi(a.y-b.y)
+	var dx = absi(a.x-b.x)
+	var dy = absi(a.y-b.y)
+	var distance = dx+dy
+	if pattern == "line":
+		if dx != 0 and dy != 0:
+			return false
+	elif pattern == "surround":
+		distance = maxi(dx, dy)
 	var dz = levels[a.x+a.y*size.x]-levels[b.x+b.y*size.x]
 	if radius[1]<=1 and absi(dz)>1:
 		return false

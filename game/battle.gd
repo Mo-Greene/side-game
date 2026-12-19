@@ -7,6 +7,7 @@ const Pathfinder = preload("res://game/pathfinder.gd")
 const CombatRules = preload("res://game/combat_rules.gd")
 const EnemyAI = preload("res://game/enemy_ai.gd")
 const EventRunner = preload("res://game/event_runner.gd")
+const Fog = preload("res://game/fog.gd")
 
 const DIRS = [Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN]
 const SKILLS = {"spear": ["군기 고무", 2, 7], "bow": ["연사", 3, -7], "horse": ["돌파", 1, -13], "medic": ["회춘", 3, 12]}
@@ -14,6 +15,7 @@ const SKILLS = {"spear": ["군기 고무", 2, 7], "bow": ["연사", 3, -7], "hor
 var p
 var state = BattleState.new()
 var pathfinder = Pathfinder.new()
+var fog = Fog.new()
 var units = {}
 var turn = 1
 var phase = "ally"
@@ -43,6 +45,8 @@ func _init(pack):
 		_spawn(id, p.battle.allies[id], "")
 	for e in p.battle.enemies:
 		_spawn(e.actor, e.at, e.ai)
+	fog.reset(p)
+	fog.recompute(p, units, state.weather)
 	note("제1턴  ·  아군의 차례")
 	if p.is_v2():
 		EventRunner.check_turn_events(self)
@@ -66,6 +70,9 @@ func next_pack():
 	next_state.order = []
 	if p.is_v2():
 		p.campaign.flags = flags.duplicate(true)
+		var reward = int(p.battle.get("rewardGold", 200))
+		if reward > 0:
+			p.campaign.earn_gold(reward)
 		next_state["campaign"] = p.campaign.to_dict()
 	for entry in p.data.battles:
 		if entry.id == p.battle.next:
@@ -107,8 +114,34 @@ func skill_targets(id, dest, skill_id = ""):
 			result.append(other)
 	return result
 
+func next_consumable(id = "", preferred_id = "") -> Dictionary:
+	if not p.is_v2():
+		return {}
+	var list = p.campaign.consumables(p.data)
+	if list.is_empty():
+		return {}
+	var items = p.item_table()
+	if not preferred_id.is_empty() and preferred_id in list:
+		return items[preferred_id]
+	if id != "" and id in units and not units[id].get("statuses", {}).is_empty():
+		for cid in list:
+			if bool(items[cid].get("cure", false)):
+				return items[cid]
+	return items[list.front()]
+
+func consumable_count() -> int:
+	return p.campaign.consumables(p.data).size() if p.is_v2() else potions
+
 func can_drink(id):
-	return potions > 0 and p.kind(id) != "cart" and units[id].hp < p.stats(id).hp
+	if p.kind(id) == "cart":
+		return false
+	if p.is_v2():
+		if p.campaign.consumables(p.data).is_empty():
+			return false
+		var need_heal = units[id].hp < p.stats(id).hp
+		var has_status = not units[id].get("statuses", {}).is_empty()
+		return need_heal or has_status
+	return potions > 0 and units[id].hp < p.stats(id).hp
 
 func _spawn(id, at, ai):
 	var s = p.stats(id)
@@ -193,8 +226,11 @@ static func route(prev, dest):
 static func distance(a, b):
 	return Pathfinder.distance(a, b)
 
+func attack_pattern(id) -> String:
+	return str(p.class_info(p.kind(id)).get("pattern", "diamond"))
+
 func reaches(id, a, b):
-	return p.field.in_range(a, b, p.stats(id).range)
+	return p.field.in_range(a, b, p.stats(id).range, true, attack_pattern(id))
 
 func damage(id, target, tile, counter = false, source = null):
 	return CombatRules.damage(p, units, id, target, tile, counter, source, state.weather)
@@ -208,9 +244,10 @@ func forecast_detail(id, dest, target) -> Dictionary:
 
 func targets(id, dest):
 	var result = {}
+	var can_attack = not (bool(p.class_info(p.kind(id)).get("noMoveAttack", false)) and dest != units[id].pos)
 	for other in units:
 		var u = units[other]
-		if u.ai != "" and reaches(id, dest, u.pos):
+		if can_attack and u.ai != "" and (fog.unit_visible(units, other) or distance(dest, u.pos) <= 1 or p.field.clear_line(dest, u.pos)) and reaches(id, dest, u.pos):
 			result[other] = "attack"
 		if u.ai == "" and "heal" in p.stats(id).get("skills", []) and units[id].heals > 0 and p.kind(other) != "cart" and u.hp < p.stats(other).hp and (id == other or p.field.in_range(dest, u.pos, [1, 2], false)):
 			result[other] = "heal"
@@ -222,17 +259,26 @@ func approaches(id, area):
 	var result = {}
 	var stats = p.stats(id)
 	var healer = "heal" in stats.get("skills", []) and units[id].heals > 0
+	var no_move_atk = bool(p.class_info(p.kind(id)).get("noMoveAttack", false))
+	var pat = attack_pattern(id)
 	for other in units:
 		var u = units[other]
 		var aid = u.ai == ""
+		if not aid and not fog.unit_visible(units, other):
+			continue
 		if aid and (not healer or id == other or p.kind(other) == "cart" or u.hp >= p.stats(other).hp):
 			continue
 		if not aid and stats.range == null:
 			continue
 		var best = []
 		var radius = [1, 2] if aid else stats.range
-		for tile in ring(u.pos, radius, not aid):
-			if not tile in area.costs or not p.field.in_range(tile, u.pos, radius, not aid):
+		var use_pat = "diamond" if aid else pat
+		for tile in ring(u.pos, radius, not aid, use_pat):
+			if not tile in area.costs:
+				continue
+			if not aid and no_move_atk and tile != units[id].pos:
+				continue
+			if not p.field.in_range(tile, u.pos, radius, not aid, use_pat):
 				continue
 			var back = 0 if aid else forecast(id, tile, other)[1]
 			var rank = [int(back >= units[id].hp), int(back > 0), area.costs[tile], back, -p.terrain(tile).def, _order(tile)]
@@ -244,10 +290,12 @@ func approaches(id, area):
 func threat_for(id):
 	var result = {}
 	var radius = p.stats(id).range
+	var pat = attack_pattern(id)
+	var no_move_atk = bool(p.class_info(p.kind(id)).get("noMoveAttack", false))
 	if radius != null:
-		for v in paths(id, 0 if units[id].ai == "hold" else -1).costs:
-			for tile in ring(v, radius, true):
-				if not tile in result and p.terrain(tile).cost != null and p.field.in_range(v, tile, radius):
+		for v in paths(id, 0 if units[id].ai == "hold" or no_move_atk else -1).costs:
+			for tile in ring(v, radius, true, pat):
+				if not tile in result and p.terrain(tile).cost != null and p.field.in_range(v, tile, radius, true, pat):
 					result[tile] = true
 	return result
 
@@ -256,6 +304,9 @@ func threat_for(id):
 func attack_area(id, source, technique = false, skill_id = ""):
 	var area = {"open": {}, "blocked": {}, "obstacles": {}}
 	var r = p.stats(id).range
+	var pat = "diamond" if technique else attack_pattern(id)
+	if not technique and bool(p.class_info(p.kind(id)).get("noMoveAttack", false)) and source != units[id].pos:
+		return area
 	if technique:
 		if p.is_v2():
 			var sk = CombatRules.skill_def(p, id, skill_id)
@@ -266,12 +317,12 @@ func attack_area(id, source, technique = false, skill_id = ""):
 	if r == null:
 		return area
 	var height = p.field.height(source)
-	for v in ring(source, r, not technique):
+	for v in ring(source, r, not technique, pat):
 		if p.terrain(v).cost == null:
 			continue
-		if p.field.in_range(source, v, r, not technique):
+		if p.field.in_range(source, v, r, not technique, pat):
 			area.open[v] = true
-		elif distance(source, v) <= r[1] or height > p.field.height(v):
+		elif (maxi(absi(source.x - v.x), absi(source.y - v.y)) if pat == "surround" else distance(source, v)) <= r[1] or height > p.field.height(v):
 			area.blocked[v] = "절벽" if r[1] == 1 else "시야 차단"
 			area.obstacles[v] = v if r[1] == 1 else p.field.first_blocker(source, v)
 	return area
@@ -360,9 +411,24 @@ func act(id, dest, action, target = ""):
 						_change_hp(id, other, skill[2])
 				techniques.append(id)
 		"potion":
-			potions -= 1
-			_change_hp(id, id, 10)
-			note(name_of(id) + " · 회복약 사용")
+			if p.is_v2():
+				var pref = target
+				if pref.is_empty() and not units[id].get("statuses", {}).is_empty():
+					for cid in p.campaign.consumables(p.data):
+						if bool(p.item_table()[cid].get("cure", false)):
+							pref = cid
+							break
+				var item = p.campaign.consume_item(p.data, pref)
+				var heal_v = int(item.get("heal", 10))
+				if heal_v > 0:
+					_change_hp(id, id, heal_v)
+				if bool(item.get("cure", false)) and units[id].has("statuses"):
+					units[id].statuses.clear()
+				note(name_of(id) + " · " + str(item.get("name", "회복약")) + " 사용")
+			else:
+				potions -= 1
+				_change_hp(id, id, 10)
+				note(name_of(id) + " · 회복약 사용")
 		"attack":
 			_fight(id, target)
 		"heal":
@@ -388,6 +454,7 @@ func act(id, dest, action, target = ""):
 		units.erase(id)
 		note(name_of(id) + " 탈출")
 	if p.is_v2() and outcome == "":
+		fog.recompute(p, units, state.weather)
 		EventRunner.check_post_action_events(self, id)
 	_check()
 	return true
@@ -430,9 +497,23 @@ func _better(a, b):
 func plan(id):
 	return EnemyAI.plan(self, id)
 
-func ring(center, radius, allow_height = false):
+func ring(center, radius, allow_height = false, pattern = "diamond"):
 	var tiles = []
 	var span = int(radius[1]) + int(allow_height and p.field.max_height > 0 and radius[1] > 1)
+	if pattern == "line":
+		for d in DIRS:
+			for step in range(int(radius[0]), span + 1):
+				var v = center + d * step
+				if p.inside(v):
+					tiles.append(v)
+		return tiles
+	if pattern == "surround":
+		for y in range(maxi(0, center.y - span), mini(p.size.y, center.y + span + 1)):
+			for x in range(maxi(0, center.x - span), mini(p.size.x, center.x + span + 1)):
+				var dist = maxi(absi(x - center.x), absi(y - center.y))
+				if dist >= radius[0] and dist <= span and p.inside(Vector2i(x, y)):
+					tiles.append(Vector2i(x, y))
+		return tiles
 	for y in range(maxi(0, center.y - span), mini(p.size.y, center.y + span + 1)):
 		var dy = absi(y - center.y)
 		var width = span - dy
@@ -463,6 +544,7 @@ func enemy_step():
 		else:
 			note(name_of(id) + " · " + Pack.label(move[0]) + " 대기")
 		if p.is_v2() and outcome == "":
+			fog.recompute(p, units, state.weather)
 			EventRunner.check_post_action_events(self, id)
 		_check()
 		return move
@@ -489,6 +571,7 @@ func enemy_step():
 		state.weather = state.weather_for_turn(p.battle, turn)
 		state.tick_tile_effects()
 		_tick_statuses(false)
+		fog.recompute(p, units, state.weather)
 	for u in units.values():
 		u.used = false
 	note("제%d턴  ·  아군의 차례" % turn)

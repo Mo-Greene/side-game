@@ -1,290 +1,243 @@
 extends RefCounted
 
-# Pixel scenery is authored at 48 pixels per cell. Objects have 12 pixels of
-# headroom so foliage, mountains and roof ridges can overlap the row above.
+# Classic 16-bit Koei Sangokushi top-down architectural & natural scenery (48x60).
 const W = 48
 const H = 60
-const LEAVES = ["1e453d","2d6147","48804b","76a256","afbe60"]
-const PINE = ["16393a","215047","2d694e","53915d","88ae65"]
+const WOODS = ["162b0b", "233e10", "355717", "4c701e", "648727"]
+const ROOF_BLUE = ["1a364d", "274e6e", "3c6f94", "6296b8"]
 var im
 var rng = RandomNumberGenerator.new()
 
-func _rect(x,y,w,h,color):
-	var bounds = Rect2i(int(x),int(y),int(w),int(h)).intersection(Rect2i(0,0,W,H))
+func _rect(x, y, w, h, color):
+	var bounds = Rect2i(int(x), int(y), int(w), int(h)).intersection(Rect2i(0, 0, W, H))
 	if bounds.has_area():
-		im.fill_rect(bounds,Color(color))
+		im.fill_rect(bounds, Color(color))
 
-func _dot(x,y,color):
-	if x>=0 and y>=0 and x<W and y<H:
-		im.set_pixel(x,y,Color(color))
+func _dot(x, y, color):
+	if x >= 0 and y >= 0 and x < W and y < H:
+		im.set_pixel(x, y, Color(color))
 
-func _ellipse(x,y,w,h,color):
-	for k in range(-h,h+1):
-		var dx = roundi(w*sqrt(maxf(0,1.0-k*k/float(h*h))))
-		_rect(x-dx,y+k,2*dx+1,1,color)
+func _ellipse(x, y, w, h, color):
+	for k in range(-h, h + 1):
+		var dx = roundi(w * sqrt(maxf(0.0, 1.0 - k * k / float(maxi(1, h * h)))))
+		_rect(x - dx, y + k, 2 * dx + 1, 1, color)
 
-func _pine(x,y,h):
-	_ellipse(x+2,y+1,7,2,"132e327d")
-	_rect(x-1,y-9,3,10,"302e2b")
-	_rect(x-1,y-8,1,8,"99603a")
-	for i in 4:
-		var bottom = y-4-i*(h-7)/5.0
-		var width = 9-i*2
-		for j in range(int(h*0.44)):
-			var spread = maxi(0,roundi(width*(1.0-j/(h*0.44))))
-			var left = x-spread
-			var right = x+spread
-			var row = int(bottom)-j
-			_rect(left,row,2*spread+1,1,PINE[0])
-			if j>1:
-				_rect(left+1,row,spread,1,PINE[2])
-				_rect(x,row,spread,1,PINE[1])
-				_rect(left,row,1+rng.randi_range(0,1),1,PINE[3])
-				if j%3==0:
-					_dot(left+1,row,PINE[4])
-					_dot(right,row,PINE[2])
-			if j==0:
-				for a in range(left,right,3):
-					_dot(a,row+1,PINE[0])
+# Organic clustered dark forest canopy matching classic JoJo-den woods
+func _canopy(cx: int, cy: int, rad: int):
+	_ellipse(cx + 2, cy + 3, rad, int(rad * 0.65), "0e1c0788")
+	for dy in range(-rad, rad + 1):
+		for dx in range(-rad, rad + 1):
+			var d = sqrt(float(dx * dx + dy * dy)) / float(rad)
+			var jitter = rng.randf_range(-0.22, 0.22)
+			if d + jitter > 1.0:
+				continue
+			var shade = clampf(0.55 - (dx * 0.28 + dy * 0.42) / float(rad) + rng.randf_range(-0.2, 0.2), 0.0, 1.0)
+			var idx = clampi(int(shade * 4.9), 0, 4)
+			_dot(cx + dx, cy + dy, WOODS[idx])
 
-func _oak(x,y):
-	_ellipse(x+2,y,10,3,"173c3388")
-	_rect(x-1,y-9,3,10,"3f3024")
-	_rect(x-1,y-7,1,7,"b47649")
-	for part in [Vector2i(0,-11),Vector2i(-6,-11),Vector2i(5,-13),Vector2i(-1,-17)]:
-		var a = x+part.x
-		var b = y+part.y
-		_ellipse(a,b,6,5,LEAVES[0])
-		_ellipse(a-1,b-1,5,4,LEAVES[1])
-		_ellipse(a-2,b-3,4,2,LEAVES[2])
-		for i in 8:
-			var k = rng.randi_range(-4,3)
-			_rect(a+k-1,b-rng.randi_range(2,5),rng.randi_range(1,3),1,LEAVES[rng.randi_range(2,4)])
-
-func _peak(x,y,h):
-	_ellipse(x,y-1,17,3,"203b3377")
-	for i in h:
-		var w = 1+int(pow(i/float(h),1.48)*20)
-		var mid = x+roundi(1.4*sin(i*0.28)-i*0.11)
-		var row = y-h+i
-		_rect(mid-w,row,w*2+2,1,"374148")
-		_rect(mid-w+1,row,w+1,1,"90866d")
-		_rect(mid,row,w,1,"53595a")
-		_rect(mid-w+1,row,1+int(w*0.27),1,"b9ac85")
-		_rect(mid+int(w*0.6),row,1+int(w*0.22),1,"464950")
-		if i<h*0.32:
-			_rect(mid-w+1,row,1+w,1,"e3d5ae")
-		for j in range(w/4.0):
-			_dot(mid+rng.randi_range(-w,w),row,"746f60" if i%3 else "b7a47e")
+func _mountain():
+	# Rocky rugged Koei hillside with mossy flanks & granite ridges
+	for i in 44:
+		var t = float(i) / 44.0
+		var half_w = 3 + int(pow(t, 1.25) * 21.0)
+		var cx = 24 + roundi(sin(i * 0.22) * 2.0)
+		var row = 14 + i
+		for dx in range(-half_w, half_w + 1):
+			var side = float(dx) / float(maxi(1, half_w))
+			var n = rng.randf()
+			var col = "3c352b"
+			if side < -0.25:
+				col = "8c826a" if n > 0.45 else "706753"
+			elif side < 0.2:
+				col = "6b624f" if n > 0.5 else "574f3f"
+			else:
+				col = "474033" if n > 0.4 else "322c23"
+			if t > 0.62 and n > 0.58:
+				col = WOODS[1] if side > 0 else WOODS[2]
+			_dot(cx + dx, row, col)
+	# Secondary shoulder peak
+	for i in 26:
+		var t = float(i) / 26.0
+		var half_w = 2 + int(pow(t, 1.2) * 12.0)
+		var cx = 12
+		var row = 30 + i
+		for dx in range(-half_w, half_w + 1):
+			var col = "786e58" if dx < 0 else "4a4335"
+			if rng.randf() < 0.35:
+				col = "5c5443"
+			_dot(cx + dx, row, col)
 
 func _meadow(marsh):
-	if not marsh:
-		for j in 24:
-			var x = rng.randi_range(3,44)
-			var y = rng.randi_range(16,57)
-			var len_ = rng.randi_range(2,6)
-			_rect(x,y,len_,1,"698a48" if j%3 else "d5c965")
-			_rect(x-1,y-1,len_-1,1,"b3c963" if j%4 else "9eb45b")
-	for j in (7 if marsh else 5):
-		var x = rng.randi_range(6,42)
-		var y = rng.randi_range(15,56)
-		if marsh:
-			_ellipse(x,y,8,3,"57795e")
-			_ellipse(x,y,7,2,"598f83")
-			_rect(x-5,y-1,6,1,"aad3a2")
-		for i in 5:
-			var a = x+rng.randi_range(-6,6)
-			var b = y+rng.randi_range(-2,2)
-			var h = rng.randi_range(2,6 if marsh else 4)
-			_rect(a,b-h,1,h,"526d39")
-			_dot(a-1,b-h,"c5ce6d")
-			_dot(a+1,b-h+1,"7f9c44")
-			if marsh or rng.randf()<0.34:
-				_rect(a,b-h-2,1,2,"b2823b" if marsh else "ffdb81")
+	if marsh:
+		for j in 6:
+			var x = rng.randi_range(8, 38)
+			var y = rng.randi_range(18, 54)
+			_ellipse(x, y, 7, 3, "2a4236")
+			_ellipse(x, y, 5, 2, "375a54")
+			_rect(x - 3, y - 1, 4, 1, "6a8f7c")
+	else:
+		# Subtle dark grass tufts matching Koei steppe/plain
+		for j in 26:
+			var x = rng.randi_range(3, 44)
+			var y = rng.randi_range(15, 57)
+			_dot(x, y, "324d11")
+			_dot(x + 1, y - 1, "5c7d21")
+			if j % 3 == 0:
+				_dot(x - 1, y - 1, "476618")
 
-func _flag(x,y):
-	_rect(x,y,2,17,"42342d")
-	_rect(x,y-2,2,2,"f8ce6c")
-	for i in 11:
-		var a = y+1+int(1.1*sin(i*0.57))
-		_rect(x+2+i,a,1,8-i%3,"742c2d")
-		_rect(x+2+i,a,1,6-i%3,"cf4827")
-		_dot(x+2+i,a,"ffba50")
+# Heavy stone masonry bricks matching the reference fortress wall
+func _masonry(x, y, w, h):
+	_rect(x, y, w, h, "383126")
+	for row in range(0, h, 4):
+		var offset = -3 if (row % 8 != 0) else 0
+		for col in range(offset, w, 7):
+			var bx = maxi(0, col)
+			var bw = maxi(1, mini(col + 6, w) - bx)
+			var bh = mini(3, h - row)
+			var stone = ["6b604c", "7a6e58", "615745", "736852"][rng.randi_range(0, 3)]
+			_rect(x + bx, y + row, bw, bh, stone)
+			_rect(x + bx, y + row, bw, 1, "8c7f67")
 
-func _bricks(x,y,w,h):
-	_rect(x-1,y-1,w+2,h+2,"373d3e")
-	for row in range(0,h,4):
-		var start = -4 if row%8 else 0
-		for col in range(start,w,9):
-			var b = maxi(0,col)
-			var span = maxi(1,mini(col+8,w)-b)
-			_rect(x+b,y+row,span,mini(3,h-row),["747473","8a8780","858176","797974"][rng.randi_range(0,3)])
-			_rect(x+b,y+row,span,1,"aaa390")
-
+# Classic JoJo-den wide stone wall with bright pale-stone top walkway & thick masonry facade
 func _wall(links):
-	var x0 = 0 if links&8 else 9
-	var x1 = 48 if links&2 else 39
-	if links&5:
-		var y0 = 12 if links&1 else 21
-		var y1 = 60 if links&4 else 53
-		_rect(7,y0,38,y1-y0,"342e2973")
-		_bricks(8,y0,32,y1-y0)
-		_rect(14,y0,20,y1-y0,"504e49")
-		for y in range(y0,y1,4):
-			var cut = rng.randi_range(18,29)
-			_rect(15,y,cut-15,3,"928b7a" if y%8 else "9f937a")
-			_rect(cut+1,y,32-cut,3,"807d71" if y%8 else "928a78")
-			_rect(15,y,cut-15,1,"b4a98c")
-			_rect(cut+1,y,32-cut,1,"aaa288")
-		for y in range(y0,y1,8):
-			for x in [9,33]:
-				_rect(x-1,y,8,7,"3e4141")
-				_rect(x,y,6,5,"90897e")
-				_rect(x,y,6,2,"d6c5a0")
-				_rect(x,y,1,5,"b3ad9a")
-		if links==5:
-			_rect(9,27,5,12,"412c29")
-			_rect(10,26,3,10,"aa3f2a")
-			_rect(10,26,3,2,"dfb75e")
-	if links&10 or not links&5:
-		_rect(x0,26,x1-x0,29,"302d286b")
-		_bricks(x0,26,x1-x0,24)
-		_rect(x0,22,x1-x0,11,"454948")
-		_rect(x0,22,x1-x0,2,"d2c3a5")
-		_rect(x0,24,x1-x0,6,"998f78")
-		_rect(x0,30,x1-x0,2,"c3b59b")
-		for x in range(x0,x1,8):
-			_rect(x,17,6,6,"55585a")
-			_rect(x,16,6,3,"d3c7ad")
-			_rect(x,20,6,2,"8f8b7e")
-			_rect(x,27,6,5,"626565")
-			_rect(x,26,6,2,"cfbf9d")
-	if links!=5 and links!=10:
-		_bricks(9,26,30,26)
-		_roof(24,25,20,false)
-		_flag(20,4)
+	var x0 = 0 if (links & 8) else 6
+	var x1 = 48 if (links & 2) else 42
+	# Ground drop shadow
+	_rect(x0, 52, x1 - x0, 6, "12100b88")
+	if links & 5:
+		var y0 = 12 if (links & 1) else 18
+		var y1 = 60 if (links & 4) else 54
+		_masonry(8, y0, 32, y1 - y0)
+		# Pale stone top rampart walkway (exact tone from reference screenshot)
+		_rect(13, y0, 22, y1 - y0, "cfc6a3")
+		for py in range(y0, y1, 3):
+			_rect(14, py, 20, 1, "ded6b6" if (py % 6 == 0) else "bfb592")
+		# Left & right crenellated stone parapets
+		for py in range(y0, y1, 6):
+			_rect(9, py, 4, 4, "6b604b")
+			_rect(9, py, 4, 2, "a89e80")
+			_rect(35, py, 4, 4, "6b604b")
+			_rect(35, py, 4, 2, "a89e80")
+	if (links & 10) or not (links & 5):
+		_masonry(x0, 30, x1 - x0, 24)
+		# Bright pale stone walkway on top of wall
+		_rect(x0, 18, x1 - x0, 12, "cfc6a3")
+		for px in range(x0, x1, 4):
+			_rect(px, 19, 3, 10, "dcd4b4" if (px % 8 == 0) else "c4ba97")
+		# Top & front stone battlements
+		_rect(x0, 14, x1 - x0, 4, "5e5442")
+		_rect(x0, 29, x1 - x0, 3, "4a4133")
+		for px in range(x0, x1, 6):
+			_rect(px, 13, 4, 4, "9e9478")
+			_rect(px, 13, 4, 1, "e3dcc0")
+			_rect(px, 28, 4, 3, "8c8268")
 
-func _roof(x,y,w,straw):
-	var main = "be7842" if straw else "3e5359"
-	var lit = "f3b85e" if straw else "66808a"
-	_rect(x-w+1,y-1,w*2,4,"382f2c")
-	for j in 11:
-		var dx = w-j
-		_rect(x-dx,y-j,dx*2,1,main)
-		for i in range(-dx,dx,4):
-			_dot(x+i,y-j,lit)
-	_rect(x-w,y-2,w*2,2,lit)
-	_rect(x-w+9,y-12,2*w-18,2,"283538")
-	_rect(x-w+8,y-13,2*w-16,1,"d8ac61")
-	for edge in [-1,1]:
-		_rect(x+edge*w-2,y-5,4,5,"2e3b40")
-		_rect(x+edge*w-2,y-6,4,2,"c7a664")
-		_rect(x+edge*(w-9)-1,y-15,3,3,"e9bd66")
+# Koei-style blue-grey tiled barracks/hall roof (exact match to reference fortress interior buildings)
+func _blue_roof(x, y, w, h):
+	_rect(x - 1, y + h, w + 2, 3, "14110c88")
+	_rect(x, y, w, h, ROOF_BLUE[0])
+	_rect(x + 1, y + 1, w - 2, h - 2, ROOF_BLUE[1])
+	for rx in range(x + 2, x + w - 2, 3):
+		_rect(rx, y + 1, 1, h - 2, ROOF_BLUE[2])
+	# Ridge beam across center
+	@warning_ignore("integer_division")
+	var mid = y + h / 2
+	_rect(x, mid - 1, w, 2, ROOF_BLUE[3])
+	_rect(x + 1, mid, w - 2, 1, "98bdd4")
 
 func _building(kind):
-	var gate = kind=="G"
-	var warehouse = kind=="store"
-	_ellipse(25,51,21,5,"27301c82")
-	_bricks(6,34,36,17)
-	_rect(9,21,30,15,"593533")
-	for i in 5:
-		_rect(10+i*6,23,4,9,"edbe6e" if warehouse else "d99658")
-		_rect(12+i*6,23,1,10,"773e2b")
-	_rect(8,32,32,3,"aa472b")
-	_rect(7,34,34,1,"e7a348")
-	_roof(24,24,21,warehouse)
-	if gate:
-		for side in [3,40]:
-			_rect(side,22,5,32,"5c3025")
-			_rect(side+1,22,2,32,"bc4432")
-			_rect(side-1,19,7,5,"e2ad53")
-			_rect(side+1,10,2,10,"77412c")
-			_rect(side-1,10,6,6,"d84426")
-		_roof(24,17,22,false)
-		_rect(16,39,16,14,"272628")
-		_rect(18,37,12,16,"272628")
-		_rect(20,44,8,10,"90724f")
-		_rect(19,51,10,4,"bc9563")
-		for i in [11,36]:
-			_rect(i,31,2,17,"73292a")
-			_rect(i-1,33,4,5,"e9562e")
-			_rect(i-1,37,4,1,"efb349")
-	elif warehouse:
-		_rect(17,35,14,17,"533a2d")
-		_rect(18,36,12,15,"be7d3c")
-		_rect(23,36,2,15,"56362b")
-	else:
-		_flag(20,4)
-		_rect(18,37,12,13,"3f3432")
-		_rect(19,37,10,12,"7e392b")
-		_rect(23,37,2,12,"c68740")
+	if kind == "B":
+		# Barracks (병영): packed earth yard + twin classic blue-tiled Koei military halls
+		_rect(4, 16, 40, 40, "8a7b5e")
+		_rect(5, 17, 38, 38, "9c8d6d")
+		_blue_roof(7, 19, 34, 13)
+		_rect(9, 32, 30, 4, "594b3a")
+		_rect(21, 32, 6, 4, "241d16")
+		_blue_roof(7, 39, 15, 12)
+		_blue_roof(26, 39, 15, 12)
+		_rect(8, 51, 13, 3, "594b3a")
+		_rect(27, 51, 13, 3, "594b3a")
+		return
+	if kind == "G":
+		# Gatehouse (성문): heavy stone arch + blue-tiled gate tower
+		_rect(4, 52, 40, 5, "12100b88")
+		_masonry(4, 24, 40, 29)
+		_rect(15, 36, 18, 17, "1f1a16")
+		_rect(17, 34, 14, 19, "1f1a16")
+		_rect(19, 41, 10, 12, "786346")
+		_blue_roof(6, 14, 36, 14)
+		return
+	if kind == "store":
+		# Granary / Supply depot
+		_rect(5, 50, 38, 5, "12100b88")
+		_masonry(7, 34, 34, 17)
+		_rect(10, 24, 28, 12, "8a6d45")
+		_rect(18, 37, 12, 14, "473524")
+		_rect(6, 16, 36, 10, "a67c42")
+		_rect(8, 18, 32, 6, "c49a58")
+		return
+	# Fort / Keep (보루): thick stone bastion + commanding blue-tiled hall
+	_rect(4, 51, 40, 6, "12100b88")
+	_masonry(5, 28, 38, 25)
+	_rect(18, 39, 12, 14, "2b221b")
+	_rect(20, 40, 8, 13, "6b482e")
+	_blue_roof(8, 15, 32, 15)
 
-func sprite(kind,variant):
-	im = Image.create(W,H,false,Image.FORMAT_RGBA8)
-	rng.seed = 9001+variant*127
+func sprite(kind, variant):
+	im = Image.create(W, H, false, Image.FORMAT_RGBA8)
+	rng.seed = 9001 + variant * 127
 	match kind:
 		"T":
-			_ellipse(24,37,23,19,"4065346a")
-			for off in [Vector2i(12,33),Vector2i(30,30),Vector2i(20,43),Vector2i(38,45),Vector2i(8,50),Vector2i(27,55)]:
-				var x = off.x+rng.randi_range(-2,2)
-				if rng.randf()<0.47:
-					_oak(x,off.y)
-				else:
-					_pine(x,off.y,rng.randi_range(21,29))
+			for off in [Vector2i(13, 28), Vector2i(33, 26), Vector2i(22, 38), Vector2i(36, 44), Vector2i(11, 46), Vector2i(25, 51)]:
+				_canopy(off.x + rng.randi_range(-2, 2), off.y + rng.randi_range(-2, 2), rng.randi_range(8, 11))
 		"^":
-			_peak(29,48,42)
-			_peak(13,51,29)
-			_pine(37,54,17)
-			_pine(8,56,14)
-		"m","g":
-			_meadow(kind=="m")
+			_mountain()
+		"m", "g":
+			_meadow(kind == "m")
 		"#":
 			_wall(variant)
-		"C","G","store":
+		"C", "G", "B", "store":
 			_building(kind)
 		"ruin":
-			_ellipse(24,37,20,14,"4d4138")
-			for i in 45:
-				_rect(rng.randi_range(6,38),rng.randi_range(27,46),6,3,["675147","282727","995b39"][i%3])
+			_ellipse(24, 38, 20, 12, "3d332a")
+			for i in 40:
+				_rect(rng.randi_range(6, 38), rng.randi_range(26, 48), 5, 3, ["594a3d", "2b2520", "7a6852"][i % 3])
 	return ImageTexture.create_from_image(im)
 
-# A water cell is made of connected channels around a central pool. The shore
-# curves through bends and forks instead of tracing four square tile edges.
-func water(links,ford):
-	im = Image.create(W,W,false,Image.FORMAT_RGBA8)
-	rng.seed = 454+links
+func water(links, ford):
+	im = Image.create(W, W, false, Image.FORMAT_RGBA8)
+	rng.seed = 454 + links
 	for y in W:
 		for x in W:
-			var dx = x-23.5
-			var dy = y-23.5
-			var width = 17.3+1.1*sin(x*0.34+y*0.17)+rng.randf_range(-1.1,1.1)
-			var d = sqrt(dx*dx+dy*dy)
-			if (dy<0 and links&1) or (dy>0 and links&4):
-				d = minf(d,absf(dx))
-			if (dx>0 and links&2) or (dx<0 and links&8):
-				d = minf(d,absf(dy))
-			var edge = width-d
-			var color = Color("a4af73")
-			if edge>=0:
-				color = Color("69aaa0").lerp(Color("347583"),clampf(edge*0.075,0,1))
-				if edge<1.4:
-					color=Color("a6d7b6")
-			elif edge>-1.8:
-				color=Color("dccc8b")
-			elif edge>-3.2:
-				color=Color("988754")
-			var band = sin(y*2.3+floorf(x*0.16)*1.3)
-			im.set_pixel(x,y,color.lightened((band+1)*0.036))
-	for i in 14:
-		var a = rng.randi_range(10,31)
-		var b = rng.randi_range(2,45)
-		if im.get_pixel(a,b).b>0.5:
-			_rect(a,b,rng.randi_range(3,7),1,"91cbb8")
+			var dx = x - 23.5
+			var dy = y - 23.5
+			var width = 18.0 + 1.0 * sin(x * 0.3 + y * 0.2) + rng.randf_range(-1.0, 1.0)
+			var d = sqrt(dx * dx + dy * dy)
+			if (dy < 0 and links & 1) or (dy > 0 and links & 4):
+				d = minf(d, absf(dx))
+			if (dx > 0 and links & 2) or (dx < 0 and links & 8):
+				d = minf(d, absf(dy))
+			var edge = width - d
+			var color = Color("4b6b1e").darkened(rng.randf() * 0.14)
+			if edge >= 0:
+				color = Color("326582").lerp(Color("1c425c"), clampf(edge * 0.08, 0.0, 1.0))
+				if edge < 1.3:
+					color = Color("5e8796")
+			elif edge > -2.2:
+				color = Color("8a7c5e").darkened(rng.randf() * 0.12)
+			elif edge > -3.8:
+				color = Color("6b6340")
+			im.set_pixel(x, y, color)
+	for i in 12:
+		var a = rng.randi_range(10, 31)
+		var b = rng.randi_range(2, 44)
+		if im.get_pixel(a, b).b > 0.42:
+			_rect(a, b, rng.randi_range(3, 6), 1, "699cb3")
 	if ford:
-		for i in 8:
-			var x = 4+5*i
-			var y = 22+rng.randi_range(-4,4)
-			_ellipse(x,y+1,3,2,"345c54")
-			_ellipse(x-1,y,3,2,"b3a780")
-			_rect(x-2,y-1,3,1,"e5d6ad")
+		for i in 9:
+			var x = 4 + 4 * i
+			var y = 22 + rng.randi_range(-4, 4)
+			_ellipse(x, y + 1, 3, 2, "27444d")
+			_ellipse(x - 1, y, 3, 2, "968968")
+			_rect(x - 2, y - 1, 2, 1, "bfb38e")
 	return ImageTexture.create_from_image(im)

@@ -30,7 +30,8 @@ func rules() -> Dictionary:
 		"zoc_exit_allowed": true,
 		"rng_combat": v2,
 		"weather": v2,
-		"terrain_affinity": v2
+		"terrain_affinity": v2,
+		"fog_of_war": v2
 	}
 	var custom = data.get("rules", {})
 	if custom is Dictionary:

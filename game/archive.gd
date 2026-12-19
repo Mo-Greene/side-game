@@ -3,14 +3,30 @@ extends RefCounted
 const Pack = preload("res://game/pack.gd")
 const Battle = preload("res://game/battle.gd")
 const BUNDLED = "res://packs/river/pack.json"
+const BUNDLED_PILOT = "res://packs/jojo_pilot/pack.json"
 const LEGACY = "res://packs/river/legacy03.json"
 var catalog = []
 var root = ""
 var save_prefix = ""
 
+func _append_bundled(path: String, prefix: String):
+	var p = Pack.new()
+	if p.read(path) != "":
+		return
+	if catalog.any(func(entry): return entry.error == "" and entry.pack.digest == p.digest):
+		return
+	for level in p.data.battles:
+		var inst = p.instance(level.id, {"order": [], "gear": {}, "jobs": {}, "flags": {}})
+		catalog.append({"name": prefix + "  /  " + level.name, "error": "", "pack": inst, "start": p.data.start == level.id})
+
 func scan():
-	root = ProjectSettings.globalize_path("res://packs") if OS.has_feature("editor") else OS.get_executable_path().get_base_dir().path_join("packs")
 	catalog.clear()
+	if OS.has_feature("web"):
+		root = "user://packs"
+		_append_bundled(BUNDLED, "1장 · 비어 있는 군기")
+		_append_bundled(BUNDLED_PILOT, "삼국지 침착전 · 복양")
+		return
+	root = ProjectSettings.globalize_path("res://packs") if OS.has_feature("editor") else OS.get_executable_path().get_base_dir().path_join("packs")
 	var dir = DirAccess.open(root)
 	if dir:
 		var folders = Array(dir.get_directories())
@@ -34,9 +50,8 @@ func scan():
 			for level in pack.data.battles:
 				var instance = pack.instance(level.id,{"order":[],"gear":{},"jobs":{},"flags":{}})
 				catalog.append({"name":folder+"   ·   "+pack.data.title+"  /  "+level.name,"error":"","pack":instance,"start":pack.data.start == level.id})
-	var basic = Pack.new()
-	if basic.read(BUNDLED) == "" and catalog.all(func(entry):return entry.error != "" or entry.pack.digest != basic.digest):
-		catalog.append({"name":"내장 원본  /  "+basic.battle.name,"error":"","pack":basic,"start":true})
+	_append_bundled(BUNDLED, "내장 원본")
+	_append_bundled(BUNDLED_PILOT, "내장 · 삼국지 침착전")
 
 func initial():
 	for entry in catalog:
@@ -52,15 +67,22 @@ func file_for(pack,slot):
 
 func save(b,slot):
 	var path = file_for(b.p,slot)
-	var file = FileAccess.open(path+".tmp",FileAccess.WRITE)
-	if file == null:
-		return false
 	var payload = {"schema":2,"hash":b.p.digest,"level":b.p.battle.id,"turn":b.turn,"history":b.history,"loadout":b.p.loadout,"outcome":b.outcome}
 	if b.p.is_v2() and b.has_method("to_dict"):
 		var lo = b.p.loadout.duplicate(true)
 		lo["campaign"] = b.p.campaign.to_dict()
 		payload = {"schema":3,"hash":b.p.digest,"level":b.p.battle.id,"turn":b.turn,"history":b.history,"loadout":lo,"outcome":b.outcome,"state":b.to_dict()}
 	var raw = JSON.stringify(payload)
+	if OS.has_feature("web"):
+		var wf = FileAccess.open(path, FileAccess.WRITE)
+		if wf == null:
+			return false
+		wf.store_string(raw)
+		wf.close()
+		return true
+	var file = FileAccess.open(path+".tmp",FileAccess.WRITE)
+	if file == null:
+		return false
 	file.store_string(raw)
 	file.close()
 	if FileAccess.get_file_as_string(path+".tmp") != raw:

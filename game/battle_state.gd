@@ -98,6 +98,7 @@ func to_dict(b) -> Dictionary:
 		"tile_effects": tile_effects.duplicate(true),
 		"rng_seed": str(rng_seed),
 		"rng_state": str(rng.state),
+		"fog_explored": b.fog.to_hex(),
 		"active_interaction": active_interaction.duplicate(true)
 	}
 
@@ -124,6 +125,9 @@ func from_dict(b, d: Dictionary) -> bool:
 	rng.seed = rng_seed
 	if d.has("rng_state"):
 		rng.state = int(str(d.rng_state))
+	if d.has("fog_explored"):
+		b.fog.from_hex(str(d.fog_explored))
+	b.fog.recompute(b.p, b.units, weather)
 	active_interaction = d.get("active_interaction", {}).duplicate(true)
 	cutins.clear()
 	return true

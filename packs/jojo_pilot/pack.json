@@ -2,17 +2,19 @@
   "schema": 2,
   "id": "jojo_pilot",
   "version": "0.5.0",
-  "title": "연주 외전 · 침착한 설전",
+  "title": "연주 전투 · 복양의 나루",
   "start": "bridge_clash",
   "startGold": 500,
   "startAlignment": 0,
-  "startInventory": ["red_hare", "silk_robe"],
+  "startInventory": ["red_hare", "silk_robe", "bean"],
+  "shop": ["bean", "herb", "silk_robe"],
   "rules": {
     "zoc": true,
     "zoc_exit_allowed": true,
     "rng_combat": true,
     "weather": true,
-    "terrain_affinity": true
+    "terrain_affinity": true,
+    "fog_of_war": true
   },
   "terrain": {
     ".": {"name": "평지", "cost": 1, "def": 0},
@@ -57,12 +59,12 @@
   },
   "items": {
     "red_hare": {
-      "name": "적토마 (외전)",
+      "name": "적토마",
       "slot": "relic",
       "move": 1,
       "effects": ["ignore_zoc"],
-      "desc": "이동+1 · ZoC 무시",
-      "comment": "적 전선(ZoC)을 무시하고 통과합니다. 말발굽 소리가 유독 뻔뻔합니다."
+      "desc": "이동+1 · 적 전선(ZoC) 돌파",
+      "comment": "하루에 천 리를 달린다는 명마. 적의 저지선을 돌파하여 진영을 가른다."
     },
     "azure_blade": {
       "name": "청강검",
@@ -70,7 +72,7 @@
       "atk": 3,
       "effects": ["armor_pierce", "first_strike"],
       "desc": "공격+3 · 선제반격 · 방어관통",
-      "comment": "먼저 때리려는 상대에게 선제 반격을 꽂아 넣는 명검입니다."
+      "comment": "철을 진흙처럼 벤다는 조조의 보검. 적의 공격을 읽고 먼저 칼을 뻗는다."
     },
     "silk_robe": {
       "name": "학창의",
@@ -79,15 +81,32 @@
       "mp": 6,
       "effects": ["mp_shield"],
       "desc": "방어+2 · MP+6 · MP방어",
-      "comment": "피해의 절반을 MP로 막아냅니다. 맞고도 안 아픈 척하기 좋습니다."
+      "comment": "명사들이 걸치는 흰 도포. 정신력으로 피해의 절반을 받아낸다."
     },
     "jade_seal": {
-      "name": "옥새 모형",
+      "name": "전국옥새",
       "slot": "relic",
       "luk": 12,
       "effects": ["always_crit"],
       "desc": "운+12 · 확정 치명타",
-      "comment": "공격이 항상 치명타로 적중합니다. 명분은 나중에 챙기세요."
+      "comment": "수명어천 기수영창. 지닌 자의 모든 일격이 치명타로 적중한다."
+    },
+    "bean": {
+      "name": "회복용 콩",
+      "slot": "consumable",
+      "price": 80,
+      "heal": 18,
+      "desc": "체력 18 회복 (전투 소모품)",
+      "comment": "행군 중 병사들이 휴대하는 군량. 전장에서 즉시 기력을 회복한다."
+    },
+    "herb": {
+      "name": "만능약",
+      "slot": "consumable",
+      "price": 120,
+      "heal": 12,
+      "cure": true,
+      "desc": "체력 12 회복 · 상태이상 해제",
+      "comment": "혼란과 독, 마비를 단번에 다스리는 귀한 영약."
     }
   },
   "skills": {
@@ -108,7 +127,7 @@
       "aoe": true
     },
     "bamboozle": {
-      "name": "궤변",
+      "name": "허보",
       "mp": 5,
       "range": [1, 2],
       "power": 0,
@@ -117,7 +136,7 @@
       "aoe": true
     },
     "rally": {
-      "name": "군기 고무",
+      "name": "격려",
       "mp": 5,
       "range": [0, 2],
       "power": 10,
@@ -130,14 +149,17 @@
     "strategist": {"name": "임기응변", "effects": ["sure_hit"]}
   },
   "classes": {
-    "lord": {"name": "군주", "group": "lord", "visual": "spear", "hp": 36, "mp": 22, "atk": 13, "def": 6, "move": 4, "range": [1, 1], "skills": ["rally"], "promoteLevel": 3, "promotesTo": ["emperor"]},
-    "emperor": {"name": "영웅", "group": "lord", "visual": "spear", "hp": 42, "mp": 28, "atk": 16, "def": 8, "move": 4, "range": [1, 1], "skills": ["rally", "fire_ploy"]},
+    "lord": {"name": "군주", "group": "lord", "visual": "spear", "pattern": "surround", "hp": 36, "mp": 22, "atk": 13, "def": 6, "move": 4, "range": [1, 1], "skills": ["rally"], "promoteLevel": 3, "promotesTo": ["emperor"]},
+    "emperor": {"name": "영웅", "group": "lord", "visual": "spear", "pattern": "surround", "hp": 42, "mp": 28, "atk": 16, "def": 8, "move": 4, "range": [1, 1], "skills": ["rally", "fire_ploy"]},
     "spear": {"name": "보병", "group": "infantry", "visual": "spear", "hp": 34, "mp": 14, "atk": 12, "def": 6, "move": 3, "range": [1, 1], "skills": ["rally"], "promoteLevel": 2, "promotesTo": ["heavy_spear"]},
-    "heavy_spear": {"name": "중보병", "group": "infantry", "visual": "spear", "hp": 40, "mp": 16, "atk": 14, "def": 9, "move": 3, "range": [1, 1], "skills": ["rally"]},
+    "heavy_spear": {"name": "중보병", "group": "infantry", "visual": "spear", "pattern": "line", "hp": 40, "mp": 16, "atk": 14, "def": 9, "move": 3, "range": [1, 2], "skills": ["rally"]},
     "bow": {"name": "궁병", "group": "archer", "visual": "bow", "hp": 24, "mp": 14, "atk": 11, "def": 2, "move": 3, "range": [2, 3], "skills": ["fire_ploy"], "promoteLevel": 2, "promotesTo": ["crossbow"]},
     "crossbow": {"name": "연노병", "group": "archer", "visual": "bow", "hp": 28, "mp": 18, "atk": 14, "def": 4, "move": 3, "range": [2, 4], "skills": ["fire_ploy"]},
     "horse": {"name": "기병", "group": "cavalry", "visual": "horse", "hp": 30, "mp": 14, "atk": 14, "def": 4, "move": 5, "range": [1, 1], "skills": [], "promoteLevel": 2, "promotesTo": ["heavy_horse"]},
     "heavy_horse": {"name": "중기병", "group": "cavalry", "visual": "horse", "hp": 36, "mp": 16, "atk": 17, "def": 6, "move": 5, "range": [1, 1], "skills": []},
+    "horsearcher": {"name": "궁기병", "group": "archer", "visual": "horse", "hp": 26, "mp": 14, "atk": 12, "def": 3, "move": 5, "range": [2, 2], "skills": []},
+    "martial": {"name": "무도가", "group": "martial", "visual": "spear", "pattern": "surround", "hp": 32, "mp": 12, "atk": 15, "def": 4, "move": 4, "range": [1, 1], "traits": ["double_attack"], "skills": []},
+    "catapult": {"name": "포차", "group": "siege", "visual": "cart", "noMoveAttack": true, "traits": ["no_zoc"], "hp": 24, "mp": 0, "atk": 18, "def": 2, "move": 2, "range": [3, 4], "skills": []},
     "strategist": {"name": "책사", "group": "mage", "visual": "medic", "hp": 22, "mp": 32, "atk": 6, "def": 3, "move": 3, "range": [1, 1], "skills": ["fire_ploy", "water_ploy", "bamboozle"]},
     "medic": {"name": "풍수사", "group": "support", "visual": "medic", "hp": 24, "mp": 28, "atk": 7, "def": 3, "move": 3, "range": [1, 1], "skills": ["heal", "bamboozle"]},
     "bandit": {"name": "산적", "group": "bandit", "visual": "spear", "hp": 32, "mp": 10, "atk": 13, "def": 4, "move": 4, "range": [1, 1], "skills": []},
@@ -153,9 +175,9 @@
       "traits": ["strategist"],
       "gear": {"weapon": "azure_blade"},
       "cutinLines": {
-        "crit": "천하가 나를 저버릴지언정, 각도는 못 피한다!",
-        "skill": "다들 정신 차려, 지금이 타이밍이야.",
-        "counter": "먼저 치면 내가 가만있을 줄 알았나?"
+        "crit": "천하가 나를 저버릴지언정, 내가 천하를 저버리지는 않는다!",
+        "skill": "전군, 군기를 세우고 진격하라!",
+        "counter": "네놈의 수를 이미 읽고 있었다!"
       }
     },
     "xiahou": {
@@ -165,8 +187,8 @@
       "growth": {"str": "S", "int": "C", "ldr": "A", "agi": "A", "luk": "B"},
       "traits": ["vanguard"],
       "cutinLines": {
-        "crit": "뚫고 지나간다! 앞길 비켜라!",
-        "duel": "말보다 창이 빠르지!"
+        "crit": "적진을 돌파한다! 앞길을 막지 마라!",
+        "duel": "승부는 일합으로 족하다!"
       }
     },
     "guo": {
@@ -177,7 +199,7 @@
       "traits": ["strategist"],
       "skills": ["fire_ploy", "bamboozle"],
       "cutinLines": {
-        "skill": "이건 기상청도 못 맞히는 화계지."
+        "skill": "천시와 지리가 모두 아군을 향하고 있습니다."
       }
     },
     "xun": {
@@ -187,7 +209,7 @@
       "growth": {"str": "A", "int": "C", "ldr": "B", "agi": "S", "luk": "B"},
       "traits": ["keen_eye"],
       "cutinLines": {
-        "crit": "고지에서 쏘면 빗나갈 리가 없지!"
+        "crit": "사거리 안에 들어온 순간 이미 끝났다!"
       }
     },
     "lvbu_guard": {
@@ -220,32 +242,32 @@
     {
       "id": "bridge_clash",
       "level": 1,
-      "name": "복양 나루 설전",
-      "setting": "연주 외전 · 양군 ZoC & 설전 파일럿",
+      "name": "복양 나루 전투",
+      "setting": "흥평 원년 · 연주 복양",
       "limit": 10,
       "seed": 202604,
       "weatherPattern": ["sunny", "storm", "rain"],
       "map": [
-        "__^Tg~__^T__",
-        "_g...w..TTg_",
-        "_gTTs~~gTg^_",
-        "ggB..~mgg.g_",
-        "rrrrr=rrrrrr",
-        ".gg..~..gTg_",
-        "_ppTg~~TT^__",
-        "__ppTm~gT___",
+        "__^Tg~__^TT_",
+        "_g...w#G###g",
+        "_gTTs~#BrB#g",
+        "ggB..~#rrr#g",
+        "rrrrr=Grrr#g",
+        ".gg..~#BrB#g",
+        "_ppTg~#####g",
+        "__ppTm~gTT__",
         "___^__~_____"
       ],
       "heights": [
-        "003210003200",
-        "010000011210",
-        "011010011230",
-        "010000011010",
+        "002110002110",
+        "010000000000",
+        "011010000000",
+        "010000000000",
         "000000000000",
-        "000000000110",
-        "000120012300",
-        "000120001000",
-        "000300000000"
+        "000000000000",
+        "000110000000",
+        "000110001100",
+        "000200000000"
       ],
       "allies": {
         "caocao": "D5",
@@ -266,25 +288,25 @@
         "actor": "caocao"
       },
       "intro": [
-        ["caocao", "여기가 복양 나루인가. 전선(ZoC)을 단단히 세우고 적의 허점을 노려라.", "serious"],
-        ["guo", "창병으로 다리를 막으면 적 기병도 함부로 뒤를 뚫지 못합니다. 진궁과 마주치면 말빨로도 승부가 날 겁니다.", "smug"],
-        ["xiahou", "말은 주군께서 하시고, 앞길은 제가 뚫겠습니다!", "normal"]
+        ["caocao", "여포군이 복양 나루를 장악했다. 전선을 단단히 세우고 적의 허점을 찔러라.", "serious"],
+        ["guo", "보병으로 다리를 막으면 적 기병도 쉽게 돌파하지 못합니다. 진궁과 마주하면 설전으로 기세를 꺾을 수 있을 것입니다.", "smug"],
+        ["xiahou", "선봉은 제가 맡겠습니다. 전군, 출진하라!", "normal"]
       ],
       "debates": {
         "chen_debate": {
-          "title": "설전 · 명분이냐 궤변이냐",
+          "title": "설전 · 왕도와 패도",
           "left": "caocao",
           "right": "chen_gong",
-          "leftMood": "smug",
+          "leftMood": "serious",
           "rightMood": "angry",
           "prompt": "진궁: “맹덕! 의리를 저버리고 백성을 버린 자가 무슨 낯으로 다시 연주에 발을 들이는가!”",
           "choices": [
             {
               "label": "“난세를 끝낼 질서를 세우는 것이 곧 백성을 살리는 대의다.”",
               "tone": "noble",
-              "hint": "명분 -20 · 조조 공격 상승(3턴)",
-              "cutin": {"actor": "caocao", "tag": "noble", "line": "대의는 말이 아니라 결과로 증명한다!"},
-              "note": "설전 · 명분 일갈 (조조 공격 상승)",
+              "hint": "왕도 -20 · 조조 공격 상승(3턴)",
+              "cutin": {"actor": "caocao", "tag": "noble", "line": "대의는 말이 아니라 천하를 평정하는 결과로 증명한다!"},
+              "note": "설전 · 왕도 일갈 (조조 공격 상승)",
               "effects": [
                 {"op": "shiftAlignment", "delta": -20},
                 {"op": "applyStatus", "actor": "caocao", "status": "atk_up", "turns": 3},
@@ -292,11 +314,11 @@
               ]
             },
             {
-              "label": "“어차피 여포 밑에서 야근하실 거면 차라리 제 밑에서 복리후생 챙기시죠?”",
+              "label": "“공대여, 여포 따위의 무부에게 천하를 맡겨 무엇을 이루려 하는가?”",
               "tone": "smug",
-              "hint": "궤변 +25 · 진궁 혼란(2턴) + 히든 보물 획득",
-              "cutin": {"actor": "caocao", "tag": "smug", "line": "공대야, 솔직히 여포보단 내가 말은 통하잖아?"},
-              "note": "설전 · 침착한 궤변 성공! 진궁 혼란",
+              "hint": "패도 +25 · 진궁 혼란(2턴) · 보물 전국옥새 획득",
+              "cutin": {"actor": "caocao", "tag": "smug", "line": "난세의 간웅이라 불려도 좋다. 천하를 품을 자는 오직 나뿐이다!"},
+              "note": "설전 · 패도 일갈 (진궁 혼란 · 보물 획득)",
               "effects": [
                 {"op": "shiftAlignment", "delta": 25},
                 {"op": "applyStatus", "actor": "chen_gong", "status": "confused", "turns": 2},
@@ -314,25 +336,25 @@
           "right": "lvbu_guard",
           "leftMood": "angry",
           "rightMood": "angry",
-          "prompt": "여포군 선봉: “외눈박이 장수가 감히 선봉을 막아서는가! 일합에 끝내 주마!”",
+          "prompt": "여포군 선봉: “하후돈! 감히 여포 장군의 선봉을 막아서는가! 일합에 끝내 주마!”",
           "choices": [
             {
-              "label": "정면 돌파! 창끝으로 기세를 꺾는다",
+              "label": "정면으로 맞받아쳐 단숨에 기세를 꺾는다.",
               "tone": "duel",
               "hint": "적 선봉 즉시 격퇴",
-              "cutin": {"actor": "xiahou", "tag": "duel", "line": "한 눈으로도 네 빈틈은 훤히 보인다!"},
-              "note": "일기토 승리! 여포군 선봉 격퇴",
+              "cutin": {"actor": "xiahou", "tag": "duel", "line": "호언장담은 칼끝으로 증명해 보아라!"},
+              "note": "일기토 승리 · 여포군 선봉 격퇴",
               "effects": [
                 {"op": "retreat", "actor": "lvbu_guard"},
                 {"op": "setFlag", "key": "duel_won", "value": true}
               ]
             },
             {
-              "label": "“너희 대장 여포는 지금쯤 밥 먹고 있을 텐데?”",
+              "label": "빈틈을 유도해 적장의 평정심을 흔든다.",
               "tone": "smug",
-              "hint": "궤변 +10 · 적 선봉 도발(방어↓) 2턴",
-              "cutin": {"actor": "xiahou", "tag": "smug", "line": "급여는 제때 받고 싸우는 거냐?"},
-              "note": "도발 성공 · 여포군 선봉 흔들림",
+              "hint": "패도 +10 · 적 선봉 도발(방어↓) 2턴",
+              "cutin": {"actor": "xiahou", "tag": "smug", "line": "여포의 이름에 기대는 자가 그리도 허술할 줄이야!"},
+              "note": "도발 성공 · 여포군 선봉 동요",
               "effects": [
                 {"op": "shiftAlignment", "delta": 10},
                 {"op": "applyStatus", "actor": "lvbu_guard", "status": "taunted", "turns": 2}
@@ -362,20 +384,20 @@
         }
       ],
       "campBriefings": [
-        {"ifFlag": "smug_debate", "text": "진궁을 궤변으로 몰아세운 소문이 연주 전체에 퍼졌습니다."},
-        {"text": "정통 조조전형 파일럿 전장입니다. 장비 3슬롯과 보물 도감을 확인하세요."}
+        {"ifFlag": "smug_debate", "text": "복양 나루에서 진궁을 압도한 소식이 연주 전역에 전해졌습니다."},
+        {"text": "복양 나루 전투를 앞두고 군영에서 병종·장비·보물을 정비하십시오."}
       ],
       "endings": [
-        {"ifFlag": "smug_debate", "title": "외전 완결 · 침착한 궤변가", "letter": "곽가의 평 · “주군, 칼보다 입이 더 강하시니 천하통일도 멀지 않았습니다.”"},
-        {"ifFlag": "noble_debate", "title": "외전 완결 · 패도의 명분", "letter": "순욱의 평 · “명분과 실력을 모두 보이셨으니 연주 백성이 따를 것입니다.”"},
-        {"title": "외전 완결 · 복양 나루 돌파", "letter": "하후돈의 평 · “전선을 지키는 법을 제대로 보여 주었군.”"}
+        {"ifFlag": "smug_debate", "title": "전투 종결 · 패도의 서막", "letter": "곽가의 평 · “주군의 결단이 적장의 기세를 꺾었습니다. 연주 평정이 멀지 않았습니다.”"},
+        {"ifFlag": "noble_debate", "title": "전투 종결 · 왕도의 명분", "letter": "곽가의 평 · “명분과 무위를 모두 세우셨으니 연주의 백성이 따를 것입니다.”"},
+        {"title": "전투 종결 · 복양 나루 탈환", "letter": "하후돈의 평 · “나루를 확보했으니 이제 본진을 향해 진격할 때입니다.”"}
       ],
       "outros": [
         {
           "ifFlag": "smug_debate",
           "lines": [
-            ["guo", "진궁 선생이 말문이 막혀 퇴각하는 표정, 참 인상 깊었습니다.", "smug"],
-            ["caocao", "전장은 칼로만 싸우는 곳이 아니지. 다음엔 더 기막힌 논리를 준비해 두게.", "smug"]
+            ["guo", "진궁이 끝내 논리에 밀려 물러났습니다. 여포군의 사기도 크게 흔들릴 것입니다.", "smug"],
+            ["caocao", "전장은 무력만으로 가르는 곳이 아니다. 기세를 몰아 복양성으로 진군하자.", "serious"]
           ]
         },
         {

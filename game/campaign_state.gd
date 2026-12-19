@@ -52,6 +52,42 @@ func grant_item(item_id: String):
 	if not item_id in codex:
 		codex.append(item_id)
 
+func earn_gold(amount: int):
+	gold = maxi(0, gold + amount)
+
+func buy_item(pack_data: Dictionary, item_id: String) -> bool:
+	var items = pack_data.get("items", {})
+	if not item_id in items:
+		return false
+	var price = int(items[item_id].get("price", 0))
+	if price <= 0 or gold < price:
+		return false
+	gold -= price
+	grant_item(item_id)
+	return true
+
+func consumables(pack_data: Dictionary) -> Array:
+	var items = pack_data.get("items", {})
+	var out = []
+	for item_id in inventory:
+		if item_id in items and str(items[item_id].get("slot", "")) == "consumable":
+			out.append(item_id)
+	return out
+
+func consume_item(pack_data: Dictionary, preferred_id: String = "") -> Dictionary:
+	var items = pack_data.get("items", {})
+	var target_id = preferred_id
+	if target_id.is_empty() or not target_id in inventory:
+		var list = consumables(pack_data)
+		if list.is_empty():
+			return {}
+		target_id = list.front()
+	var idx = inventory.find(target_id)
+	if idx < 0 or not target_id in items:
+		return {}
+	inventory.remove_at(idx)
+	return items[target_id]
+
 func unequip(actor_id: String, slot: String):
 	if not actor_id in roster or not slot in SLOTS:
 		return
@@ -99,10 +135,10 @@ func shift_alignment(delta: int):
 
 func alignment_label() -> String:
 	if alignment <= -30:
-		return "명분 · 충의"
+		return "왕도 · 충의"
 	if alignment >= 30:
-		return "실리 · 궤변"
-	return "중도 · 관망"
+		return "패도 · 간웅"
+	return "중도"
 
 func grant_exp(pack_data: Dictionary, id: String, amount: int) -> Dictionary:
 	if amount <= 0:

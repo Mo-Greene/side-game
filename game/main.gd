@@ -116,6 +116,8 @@ func clear_choice():
 func select(id):
 	if motion != null or cutin_view.active() or b.phase != "ally" or not id in b.units:
 		return
+	if not b.fog.unit_visible(b.units, id):
+		return
 	clear_selection()
 	notice = ""
 	inspect_id = id
@@ -182,6 +184,8 @@ func board_click(v):
 		return
 	notice = ""
 	var id = b.occupant(v)
+	if id != "" and not b.fog.unit_visible(b.units, id):
+		id = ""
 	if dest == Pack.INVALID and id in approaches:
 		dest = approaches[id].dest
 		marked = b.targets(selected, dest)
@@ -283,7 +287,7 @@ func update_threat():
 	if not showing_threat or b.phase != "ally":
 		return
 	for id in b.units:
-		if b.units[id].ai != "":
+		if b.units[id].ai != "" and b.fog.unit_visible(b.units, id):
 			threat.merge(b.threat_for(id))
 
 func can_undo():
@@ -488,6 +492,15 @@ func click(id):
 		queue_redraw()
 		return
 	match id:
+		"pilot":
+			for entry in archive.catalog:
+				if entry.error == "" and entry.pack.data.id == "jojo_pilot" and entry.start:
+					start(entry.pack, true)
+					sound.cue("ally")
+					buttons.clear()
+					queue_redraw()
+					return
+			tell("파일럿 팩을 찾을 수 없습니다.")
 		"new":
 			start(pack)
 			sound.cue("ally")
@@ -597,11 +610,19 @@ func click(id):
 			editor.closed.connect(close_editor)
 		"prevpage": page -= 1
 		"nextpage": page += 1
-		"folder": OS.shell_open(archive.root)
+		"folder":
+			if OS.has_feature("web"):
+				tell("웹 버전에서는 브라우저에 자동 저장됩니다.")
+			else:
+				OS.shell_open(archive.root)
 		"switch":
 			var chosen = archive.catalog[active_index].pack
 			start(chosen, chosen.level > 1)
-		"exit": get_tree().quit()
+		"exit":
+			if OS.has_feature("web"):
+				tell("브라우저 탭을 닫아 종료할 수 있습니다.")
+			else:
+				get_tree().quit()
 		_:
 			if id.begins_with("level"):
 				active_index = int(id.substr(5))
@@ -650,7 +671,7 @@ func _draw():
 	elif b != null:
 		draw_board()
 		if cell > fit_cell:
-			box(1028, 87, 412, 764, Color("101e20"))
+			box(1028, 87, 412, 764, Color("15100d"))
 		hud.draw_header(self)
 		hud.draw_sidebar(self)
 		hud.draw_status(self)
@@ -660,32 +681,53 @@ func _draw():
 	if cutin_view.active():
 		cutin_view.draw(self)
 	if notice != "":
-		box(386, 24, 666, 54, INK, GOLD)
+		panel(386, 24, 666, 54, PANEL, GOLD, false)
 		txt(notice, 396, 58, 19, PAPER, 646, 1, bold)
 
 func draw_home():
-	draw_texture_rect(RIVER, Rect2(0, 0, 1440, 900), false)
-	for i in 120:
-		box(i * 7, 0, 7, 900, Color(0.015, 0.053, 0.062, 0.56 * (1.0 - i / 120.0)))
-	box(101, 117, 62, 62, Color("9e3626"), GOLD)
-	box(106, 122, 52, 52, Color.TRANSPARENT, Color("d89159"))
-	txt("漢", 101, 163, 41, PAPER, 62, 1, title)
-	txt("삼 국 지", 189, 163, 41, GOLD, 339, 0, title)
-	txt("나루의 깃발", 98, 289, 88, Color("051513"), 607, 0, title)
-	txt("나루의 깃발", 95, 285, 88, PAPER, 607, 0, title)
-	txt("제 1 장    /    비어 있는 군기", 104, 347, 23, GOLD, 480, 0, bold)
-	var options = [["new", "새 이야기"], ["resume", "이어하기"], ["packs", "시나리오 선택"], ["editor", "시나리오 공방"], ["exit", "게임 종료"]]
+	# Classic KOEI Sangokushi lacquer & gold-foil title screen (no cartoon art).
+	draw_rect(Rect2(0, 0, 1440, 900), Color("120c09"))
+	for i in 45:
+		draw_line(Vector2(0, i * 20), Vector2(1440, i * 20), Color("24191355"), 1.0)
+	panel(44, 40, 1352, 820, Color("1a120e"), GOLD, true)
+	panel(64, 60, 1312, 780, Color("160f0c"), BRONZE, false)
+	# Vertical classical calligraphy watermark on the right
+	txt("三", 1090, 260, 132, Color("2b1e16"), 180, 1, title)
+	txt("國", 1090, 410, 132, Color("2b1e16"), 180, 1, title)
+	txt("志", 1090, 560, 132, Color("2b1e16"), 180, 1, title)
+	txt("沈着傳", 980, 690, 62, Color("3c2a1e"), 360, 1, title)
+	# Imperial crimson seal + title block
+	box(114, 128, 72, 72, Color("8c271d"), GOLD)
+	box(120, 134, 60, 60, Color.TRANSPARENT, Color("d89159"))
+	txt("魏", 114, 181, 46, PAPER, 72, 1, title)
+	txt("三  國  志  ·  KOEI  오 마 쥬", 210, 178, 24, GOLD, 540, 0, title)
+	txt("삼국지 침착전", 112, 304, 86, Color("080504"), 680, 0, title)
+	txt("삼국지 침착전", 108, 300, 86, PAPER, 680, 0, title)
+	box(112, 330, 520, 2, GOLD)
+	txt("전장의 안개  ·  양군 ZoC  ·  병종 상성  ·  설전과 일기토", 112, 366, 20, MUTED, 620, 0, title)
+	var options = [
+		["pilot", "침착전 출진  ·  복양 전투"],
+		["new", "1장 체험  ·  비어 있는 군기"],
+		["resume", "이어하기"],
+		["packs", "시나리오 선택"],
+		["editor", "시나리오 공방"],
+		["exit", "게임 종료"]
+	]
 	for i in options.size():
-		var rect = Rect2(104, 409 + i * 70, 388, 60)
+		var rect = Rect2(114, 404 + i * 62, 436, 52)
 		var hot = rect.has_point(mouse)
-		draw_rect(rect, Color("e5ba70") if hot else Color("102729b0"))
-		box(rect.position.x, rect.end.y, 388, 1, Color("b6a17790"))
-		diamond(Vector2(134, rect.position.y + 31), 7, INK if hot else GOLD)
-		txt(options[i][1], 169, rect.position.y + 39, 24, INK if hot else PAPER, 251, 0, bold)
-		txt("›", 451, rect.position.y + 40, 28, INK if hot else GOLD)
+		var is_primary = i == 0
+		var bg = Color("8c2d21") if (hot or is_primary) else Color("241a15")
+		if hot and is_primary:
+			bg = bg.lightened(0.15)
+		draw_rect(rect, bg)
+		draw_rect(rect, GOLD if (hot or is_primary) else BRONZE, false, 1.5)
+		diamond(Vector2(142, rect.position.y + 26), 6, PAPER if (hot or is_primary) else GOLD)
+		txt(options[i][1], 168, rect.position.y + 34, 21, Color("fff3d4") if (hot or is_primary) else PAPER, 320, 0, title)
+		txt("›", 514, rect.position.y + 35, 24, PAPER if (hot or is_primary) else GOLD)
 		buttons.append([rect, options[i][0]])
-	txt("후한 말 연주를 배경으로 한 가상 이야기", 103, 830, 18, MUTED)
-	txt("F11   전체 화면       /       v0.5", 1000, 851, 17, PAPER, 384, 2)
+	txt("후한 말 난세를 배경으로 한 정통 전술 SRPG", 114, 808, 17, MUTED)
+	txt("F11  전체 화면    ·    v0.5", 980, 808, 17, MUTED, 350, 2)
 
 func _ending_summary() -> Array:
 	var endings = pack.battle.get("endings", [])
@@ -716,14 +758,13 @@ func draw_overlay():
 	if modal == "interaction":
 		dialogue_view.draw_interaction(self)
 		return
-	box(0, 0, 1440, 900, Color("071111b8"))
-	box(360, 164, 720, 572, INK, GOLD)
-	box(369, 173, 702, 554, Color.TRANSPARENT, EDGE)
+	box(0, 0, 1440, 900, Color("0b0806c8"))
+	panel(360, 164, 720, 572, PANEL, GOLD, true)
 	var heading = {"menu": "군령", "help": "전투 안내", "packs": "시나리오 선택", "result": "전투 결과", "end": "아군 차례 종료", "reset": "전투 재시작", "switch": "시나리오 변경"}.get(modal, "")
 	if modal in ["resume", "return_home"]:
 		heading = "이어하기" if modal == "resume" else "처음으로"
 	txt(heading, 410, 236, 33, GOLD, 620, 1, title)
-	box(420, 265, 600, 1, EDGE)
+	box(420, 265, 600, 1, BRONZE)
 	match modal:
 		"resume":
 			var i = 0
