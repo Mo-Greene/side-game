@@ -165,5 +165,28 @@ func _initialize():
 	check(b7.fog.state_at(Pack.coord("I5")) == 1, "previously seen tile becomes EXPLORED (dimmed)")
 	check(not b7.fog.unit_visible(b7.units, "chen_gong"), "enemy in EXPLORED fog is hidden again")
 
+	# 12. Scout flare skill reveals fog, Canto allows post-action movement, Catapult splash damages adjacent enemies, Stage 2 loads
+	b7.units.guo.pos = Pack.coord("E5")
+	check(b7.act("guo", Pack.coord("E5"), "skill", "scout_flare"), "guo casts scout_flare")
+	check(b7.fog.unit_visible(b7.units, "chen_gong"), "scout_flare reveals hidden chen_gong")
+	# Canto with red_hare: xiahou has red_hare (move 6, canto) -> moves 1 tile and attacks -> canto_left > 0
+	var b8 = Battle.new(p)
+	b8.units.xiahou.pos = Pack.coord("D5")
+	b8.units.caocao.pos = Pack.coord("C5")
+	check(b8.act("xiahou", Pack.coord("E5"), "attack", "spear_e"), "xiahou with red_hare attacks")
+	check(not b8.units.xiahou.used and int(b8.units.xiahou.get("canto_left", 0)) > 0, "canto leaves remaining move after attack")
+	check(b8.act("xiahou", Pack.coord("D5"), "wait"), "xiahou completes canto retreat")
+	check(b8.units.xiahou.used and int(b8.units.xiahou.get("canto_left", 0)) == 0, "canto finishes unit turn")
+	# Stage 2 (puyang_night) validation & catapult splash
+	var p2 = Pack.new()
+	check(p2.read("res://packs/jojo_pilot/pack.json", "puyang_night") == "", "stage 2 puyang_night loads cleanly")
+	var b9 = Battle.new(p2)
+	b9.units.siege_a.pos = Pack.coord("E4")
+	b9.units.gao_shun.pos = Pack.coord("H4")
+	b9.units.zhang_liao.pos = Pack.coord("I4")
+	var z_hp_before = b9.units.zhang_liao.hp
+	check(b9.act("siege_a", Pack.coord("E4"), "attack", "gao_shun"), "catapult fires at gao_shun")
+	check(b9.units.zhang_liao.hp < z_hp_before, "catapult splash damaged adjacent zhang_liao")
+
 	print("JoJo Rules: ", checks, " checks, ", failed, " failures")
 	quit(1 if failed else 0)

@@ -35,6 +35,8 @@ func _draw_minimap(host, x: float, y: float, w: float, h: float):
 	var step = minf((w - 8.0) / float(sz.x), (h - 8.0) / float(sz.y))
 	var ox = x + (w - step * sz.x) * 0.5
 	var oy = y + (h - step * sz.y) * 0.5
+	host.minimap_rect = Rect2(ox, oy, step * sz.x, step * sz.y)
+	host.minimap_step = step
 	var t_colors = {".": Color("696b47"), "g": Color("5b7345"), "T": Color("365234"), "^": Color("54493f"), "#": Color("7d7468"), "G": Color("a68d5e"), "C": Color("947d54"), "B": Color("8f6e44"), "r": Color("9c865b"), "s": Color("8c7b56"), "p": Color("877d48"), "~": Color("2a5673"), "=": Color("7a5837"), "w": Color("476c78"), "m": Color("46574c")}
 	for my in sz.y:
 		for mx in sz.x:

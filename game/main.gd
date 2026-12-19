@@ -27,6 +27,8 @@ var menu_return = ""
 var editor = null
 var list_return = "menu"
 var continue_slots = {}
+var minimap_rect = Rect2()
+var minimap_step = 1.0
 const RIVER = preload("res://art/river.png")
 
 func _ready():
@@ -153,7 +155,7 @@ func cancel():
 	elif modal in ["result", "camp"]:
 		open_menu()
 		return
-	elif modal in ["reset", "help", "switch", "return_home"]:
+	elif modal in ["reset", "help", "matchup", "switch", "return_home"]:
 		modal = previous
 	elif modal == "menu":
 		modal = menu_return
@@ -430,6 +432,7 @@ func _input(event):
 						click("undo")
 				KEY_SPACE: click("threat")
 				KEY_G: click("heights")
+				KEY_M: click("matchup")
 				KEY_HOME: reset_view()
 				KEY_LEFT: place_view(origin + Vector2.RIGHT * cell)
 				KEY_RIGHT: place_view(origin + Vector2.LEFT * cell)
@@ -460,6 +463,14 @@ func _input(event):
 				queue_redraw()
 				return
 			if modal == "" and b.phase == "ally" and motion == null:
+				if minimap_rect.has_point(mouse) and minimap_step > 0.0:
+					var mv = Vector2i(((mouse - minimap_rect.position) / minimap_step).floor())
+					if pack.inside(mv):
+						if cell <= fit_cell:
+							zoom_at(1.4, point(mv))
+						frame_tiles([mv])
+						queue_redraw()
+						return
 				board_click(hover)
 		elif event.button_index == MOUSE_BUTTON_RIGHT and b != null and (b.phase == "ally" or b.outcome != ""):
 			cancel()
@@ -524,7 +535,7 @@ func click(id):
 				cancel()
 		"back": cancel()
 		"menu": open_menu()
-		"help", "reset":
+		"help", "reset", "matchup":
 			terrain_guide = false
 			previous = modal
 			modal = id
@@ -760,7 +771,7 @@ func draw_overlay():
 		return
 	box(0, 0, 1440, 900, Color("0b0806c8"))
 	panel(360, 164, 720, 572, PANEL, GOLD, true)
-	var heading = {"menu": "군령", "help": "전투 안내", "packs": "시나리오 선택", "result": "전투 결과", "end": "아군 차례 종료", "reset": "전투 재시작", "switch": "시나리오 변경"}.get(modal, "")
+	var heading = {"menu": "군령", "help": "전투 안내", "matchup": "병종 상성 · 지형/날씨 표", "packs": "시나리오 선택", "result": "전투 결과", "end": "아군 차례 종료", "reset": "전투 재시작", "switch": "시나리오 변경"}.get(modal, "")
 	if modal in ["resume", "return_home"]:
 		heading = "이어하기" if modal == "resume" else "처음으로"
 	txt(heading, 410, 236, 33, GOLD, 620, 1, title)
@@ -811,8 +822,26 @@ func draw_overlay():
 					"F 속도 전환  ·  Space 동작 생략/위협  ·  Ctrl+Z 한 수 취소"]
 			for i in list.size():
 				txt(list[i], 405, 308 + i * 41, 18, PAPER, 633)
-			button("guide", "기본 조작" if terrain_guide else "지형 · ZoC · 고저차", 425, 647, 280, 51)
-			button("back", "돌아가기", 722, 647, 293, 51, true)
+			button("guide", "기본 조작" if terrain_guide else "지형 · ZoC · 고저차", 400, 647, 210, 51)
+			button("matchup", "상성 · 날씨표", 622, 647, 196, 51)
+			button("back", "돌아가기", 830, 647, 210, 51, true)
+		"matchup":
+			var rows = [
+				["보병 (창/중보병)", "유리: 기병 125% · 궁병 120%", "불리: 책사 85%"],
+				["기병 (기병/중기병)", "유리: 책사 135% · 궁병 130% · 풍수 125%", "불리: 보병 85%"],
+				["궁병 (궁/연노/궁기)", "유리: 산적 125% · 책사 120% · 기병 115%", "불리: 보병 85%"],
+				["책사 (화/수/허보)", "유리: 보병 135% · 산적 120%", "불리: 기병 80%"],
+				["수병 (강·여울 특화)", "유리: 기병 120% · 보병 110%", "비 올 때: 공·방+20% · 이동+1"],
+				["포차 / 무도가", "포차: 사거리3~4 범위포격(이동후 불가)", "무도가: 8방향 · 연격"],
+				["거점 지형 조건", "병영 방어+10%/회복15% · 보루 +20%/15%", "성문 +15%/10% · 숲 +10%/기습"],
+				["전장의 안개 · ZoC", "시야: 기병5 · 궁/군주4 · 보/수병3 (고지+1)", "단축키 M: 상성표 열기"]
+			]
+			for i in rows.size():
+				var ry = 298 + i * 42
+				txt(rows[i][0], 396, ry, 16, GOLD, 160, 0, bold)
+				txt(rows[i][1], 562, ry, 15, PAPER, 285)
+				txt(rows[i][2], 852, ry, 15, JADE if i >= 4 else RED, 196)
+			button("back", "돌아가기", 420, 650, 600, 49, true)
 		"result":
 			var won = b.outcome == "win"
 			txt("승리" if won else "패배", 412, 357, 55, GOLD if won else RED, 615, 1, title)

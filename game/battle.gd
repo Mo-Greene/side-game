@@ -92,6 +92,8 @@ func skill_targets(id, dest, skill_id = ""):
 			return result
 		if str(sk.get("element", "")) == "fire" and state.weather == "rain":
 			return result
+		if str(sk.get("element", "")) == "scout":
+			return [id]
 		var r = sk.get("range", [1, 2])
 		var power = int(sk.get("power", 0))
 		for other in units:
@@ -218,7 +220,10 @@ func _order(v):
 	return v.y * 26 + v.x
 
 func paths(id, budget = -1):
-	return pathfinder.paths(p, units, id, budget, state.weather)
+	var eff_budget = budget
+	if eff_budget == -1 and id in units and int(units[id].get("canto_left", 0)) > 0:
+		eff_budget = int(units[id].canto_left)
+	return pathfinder.paths(p, units, id, eff_budget, state.weather)
 
 static func route(prev, dest):
 	return Pathfinder.route(prev, dest)
@@ -244,6 +249,8 @@ func forecast_detail(id, dest, target) -> Dictionary:
 
 func targets(id, dest):
 	var result = {}
+	if int(units[id].get("canto_left", 0)) > 0:
+		return result
 	var can_attack = not (bool(p.class_info(p.kind(id)).get("noMoveAttack", false)) and dest != units[id].pos)
 	for other in units:
 		var u = units[other]
@@ -371,8 +378,13 @@ func _check():
 		outcome = "win"
 
 func act(id, dest, action, target = ""):
-	if not available(id) or not paths(id).costs.has(dest):
+	var move_area = paths(id)
+	if not available(id) or not move_area.costs.has(dest):
 		return false
+	var was_canto = int(units[id].get("canto_left", 0)) > 0
+	if was_canto and action != "wait":
+		return false
+	var move_used = int(move_area.costs[dest])
 	var e = event_at(id, dest)
 	match action:
 		"skill":
@@ -448,6 +460,15 @@ func act(id, dest, action, target = ""):
 				EventRunner.apply_effect(self, f)
 		"wait":
 			note(name_of(id) + "  ·  " + Pack.label(dest) + " 대기")
+	if id in units:
+		if was_canto:
+			units[id]["canto_left"] = 0
+		elif p.is_v2() and action != "wait" and p.has_effect(id, "canto"):
+			var rem_move = int(p.stats(id).move) - move_used
+			if rem_move > 0:
+				units[id].used = false
+				units[id]["canto_left"] = rem_move
+				note("%s 재이동 가능 (%d칸)" % [name_of(id), rem_move])
 	var w = p.battle.win
 	if w.get("type") == "choice" and id in w.rescue and id in units and dest == Pack.coord(w.exit):
 		evacuated.append(id)
@@ -571,9 +592,12 @@ func enemy_step():
 		state.weather = state.weather_for_turn(p.battle, turn)
 		state.tick_tile_effects()
 		_tick_statuses(false)
+		fog.tick_flares()
 		fog.recompute(p, units, state.weather)
 	for u in units.values():
 		u.used = false
+		if u.has("canto_left"):
+			u["canto_left"] = 0
 	note("제%d턴  ·  아군의 차례" % turn)
 	if p.is_v2():
 		EventRunner.check_turn_events(self)

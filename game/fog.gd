@@ -15,11 +15,13 @@ const DEFAULT_VISION = {
 var size = Vector2i.ZERO
 var explored = PackedByteArray()
 var visible = PackedByteArray()
+var flares = [] # [{"pos": Vector2i, "radius": int, "turns": int}]
 var active: bool = false
 
 func reset(p):
 	size = p.size
 	active = bool(p.rules().get("fog_of_war", false))
+	flares.clear()
 	var count = size.x * size.y
 	explored = PackedByteArray()
 	explored.resize(count)
@@ -28,6 +30,15 @@ func reset(p):
 	if not active:
 		explored.fill(1)
 		visible.fill(1)
+
+func add_flare(pos: Vector2i, radius: int = 3, turns: int = 2):
+	flares.append({"pos": pos, "radius": radius, "turns": turns})
+
+func tick_flares():
+	for i in range(flares.size() - 1, -1, -1):
+		flares[i].turns = int(flares[i].turns) - 1
+		if flares[i].turns <= 0:
+			flares.remove_at(i)
 
 func vision_range(p, id: String, pos: Vector2i, weather: String) -> int:
 	var k = p.kind(id)
@@ -65,6 +76,19 @@ func recompute(p, units: Dictionary, weather: String = "sunny"):
 				var dist = absi(x - origin.x) + dy
 				# Adjacent tiles always reveal (detecting forest ambushes), further tiles require LoS.
 				if dist <= 1 or p.field.clear_line(origin, v):
+					var idx = y * width + x
+					visible[idx] = 1
+					explored[idx] = 1
+	# Scout flares (정찰/봉화) reveal area directly over fog
+	for fl in flares:
+		var origin: Vector2i = fl.pos
+		var rad = int(fl.radius)
+		for y in range(maxi(0, origin.y - rad), mini(size.y, origin.y + rad + 1)):
+			var dy = absi(y - origin.y)
+			var span = rad - dy
+			for x in range(maxi(0, origin.x - span), mini(size.x, origin.x + span + 1)):
+				var v = Vector2i(x, y)
+				if p.inside(v):
 					var idx = y * width + x
 					visible[idx] = 1
 					explored[idx] = 1

@@ -62,9 +62,9 @@
       "name": "적토마",
       "slot": "relic",
       "move": 1,
-      "effects": ["ignore_zoc"],
-      "desc": "이동+1 · 적 전선(ZoC) 돌파",
-      "comment": "하루에 천 리를 달린다는 명마. 적의 저지선을 돌파하여 진영을 가른다."
+      "effects": ["ignore_zoc", "canto"],
+      "desc": "이동+1 · ZoC 돌파 · 재이동",
+      "comment": "하루에 천 리를 달린다는 명마. 적의 저지선을 돌파하고 행동 후 재이동한다."
     },
     "azure_blade": {
       "name": "청강검",
@@ -141,6 +141,15 @@
       "range": [0, 2],
       "power": 10,
       "aoe": true
+    },
+    "scout_flare": {
+      "name": "정찰 봉화",
+      "mp": 4,
+      "range": [0, 1],
+      "power": 0,
+      "element": "scout",
+      "radius": 4,
+      "turns": 2
     }
   },
   "traits": {
@@ -159,8 +168,8 @@
     "heavy_horse": {"name": "중기병", "group": "cavalry", "visual": "horse", "hp": 36, "mp": 16, "atk": 17, "def": 6, "move": 5, "range": [1, 1], "skills": []},
     "horsearcher": {"name": "궁기병", "group": "archer", "visual": "horse", "hp": 26, "mp": 14, "atk": 12, "def": 3, "move": 5, "range": [2, 2], "skills": []},
     "martial": {"name": "무도가", "group": "martial", "visual": "spear", "pattern": "surround", "hp": 32, "mp": 12, "atk": 15, "def": 4, "move": 4, "range": [1, 1], "traits": ["double_attack"], "skills": []},
-    "catapult": {"name": "포차", "group": "siege", "visual": "cart", "noMoveAttack": true, "traits": ["no_zoc"], "hp": 24, "mp": 0, "atk": 18, "def": 2, "move": 2, "range": [3, 4], "skills": []},
-    "strategist": {"name": "책사", "group": "mage", "visual": "medic", "hp": 22, "mp": 32, "atk": 6, "def": 3, "move": 3, "range": [1, 1], "skills": ["fire_ploy", "water_ploy", "bamboozle"]},
+    "catapult": {"name": "포차", "group": "siege", "visual": "cart", "noMoveAttack": true, "splash": true, "traits": ["no_zoc"], "hp": 24, "mp": 0, "atk": 18, "def": 2, "move": 2, "range": [3, 4], "skills": []},
+    "strategist": {"name": "책사", "group": "mage", "visual": "medic", "hp": 22, "mp": 32, "atk": 6, "def": 3, "move": 3, "range": [1, 1], "skills": ["fire_ploy", "water_ploy", "bamboozle", "scout_flare"]},
     "medic": {"name": "풍수사", "group": "support", "visual": "medic", "hp": 24, "mp": 28, "atk": 7, "def": 3, "move": 3, "range": [1, 1], "skills": ["heal", "bamboozle"]},
     "bandit": {"name": "산적", "group": "bandit", "visual": "spear", "hp": 32, "mp": 10, "atk": 13, "def": 4, "move": 4, "range": [1, 1], "skills": []},
     "marine": {"name": "수병", "group": "marine", "visual": "spear", "hp": 32, "mp": 16, "atk": 12, "def": 5, "move": 4, "range": [1, 1], "skills": ["water_ploy"]},
@@ -236,6 +245,42 @@
       "name": "장료 수군",
       "class": "marine",
       "stats": {"str": 76, "int": 66, "ldr": 74, "agi": 72, "luk": 62}
+    },
+    "dianwei": {
+      "name": "전위",
+      "class": "martial",
+      "stats": {"str": 98, "int": 40, "ldr": 76, "agi": 82, "luk": 64},
+      "growth": {"str": "S", "int": "C", "ldr": "A", "agi": "A", "luk": "B"},
+      "traits": ["vanguard"],
+      "cutinLines": {
+        "crit": "주군께 다가오는 자는 내가 모조리 쳐부순다!",
+        "duel": "여포라 해도 내 쌍극 앞에서는 물러설 뿐이다!"
+      }
+    },
+    "siege_a": {
+      "name": "위군 발석차",
+      "class": "catapult",
+      "stats": {"str": 88, "int": 40, "ldr": 60, "agi": 45, "luk": 50}
+    },
+    "lvbu": {
+      "name": "여포",
+      "class": "heavy_horse",
+      "stats": {"str": 100, "int": 45, "ldr": 88, "agi": 92, "luk": 70},
+      "traits": ["first_strike"],
+      "cutinLines": {
+        "crit": "천하에 방천화극을 당해낼 자가 누구냐!",
+        "counter": "어리석은 놈, 감히 내게 칼을 들이대다니!"
+      }
+    },
+    "gao_shun": {
+      "name": "고순",
+      "class": "heavy_spear",
+      "stats": {"str": 86, "int": 62, "ldr": 90, "agi": 72, "luk": 66}
+    },
+    "zhang_liao": {
+      "name": "장료",
+      "class": "horse",
+      "stats": {"str": 92, "int": 78, "ldr": 90, "agi": 86, "luk": 74}
     }
   },
   "battles": [
@@ -404,6 +449,161 @@
           "lines": [
             ["xiahou", "나루를 완전히 장악했습니다. 이제 연주 본진으로 진격할 차례입니다.", "normal"],
             ["caocao", "좋다. 군영에서 장비를 정비하고 다음 전투를 준비하자.", "serious"]
+          ]
+        }
+      ],
+      "next": "puyang_night"
+    },
+    {
+      "id": "puyang_night",
+      "level": 2,
+      "name": "복양성 야습전",
+      "setting": "흥평 원년 · 비 내리는 복양성",
+      "limit": 12,
+      "seed": 202605,
+      "rewardGold": 350,
+      "weatherPattern": ["rain", "storm", "cloudy"],
+      "map": [
+        "__^TT~g^###_",
+        "_g.TT~g#Br#_",
+        "gB.rr~.#rr#_",
+        ".r.rr=gGrr#_",
+        "rrrrr~r#rC#_",
+        ".r.rr=gGrr#_",
+        "gB.rr~.#Br#_",
+        "_g.TT~g####_",
+        "__^TT~ggT___"
+      ],
+      "heights": [
+        "002110021110",
+        "010110010010",
+        "000000010010",
+        "000000000010",
+        "000000010110",
+        "000000000010",
+        "000000010010",
+        "010110011110",
+        "002110001000"
+      ],
+      "allies": {
+        "caocao": "C5",
+        "dianwei": "D5",
+        "xiahou": "C3",
+        "xun": "C7",
+        "guo": "B5",
+        "siege_a": "B4",
+        "marine_a": "F5"
+      },
+      "enemies": [
+        {"actor": "gao_shun", "at": "H4", "ai": "hold"},
+        {"actor": "zhang_liao", "at": "H6", "ai": "guard"},
+        {"actor": "lvbu", "at": "J5", "ai": "guard"},
+        {"actor": "archer_e", "at": "I3", "ai": "kite"},
+        {"actor": "chen_gong", "at": "I7", "ai": "support"}
+      ],
+      "loseOnDeath": ["caocao"],
+      "win": {
+        "type": "escort",
+        "actor": "caocao",
+        "at": "J5"
+      },
+      "intro": [
+        ["caocao", "비바람이 몰아치는 밤이다. 전위가 선봉을 맡고 발석차로 성문을 두드려라.", "serious"],
+        ["guo", "비가 내려 시야가 좁아졌습니다. 정찰 봉화로 안개를 걷어내고 여포군의 매복을 살피십시오.", "smug"],
+        ["dianwei", "주군, 여포는 제게 맡겨 주십시오!", "angry"]
+      ],
+      "debates": {
+        "liao_debate": {
+          "title": "설전 · 조조와 장료",
+          "left": "caocao",
+          "right": "zhang_liao",
+          "leftMood": "serious",
+          "rightMood": "normal",
+          "prompt": "장료: “조공, 내 비록 여포 장군을 섬기나 공의 위명은 익히 들었소. 어찌 이 밤에 성을 치시오?”",
+          "choices": [
+            {
+              "label": "“문원, 충절을 지킬 만한 주군을 택하여 천하를 함께 구하자.”",
+              "tone": "noble",
+              "hint": "왕도 -20 · 장료 방어 저하(2턴)",
+              "cutin": {"actor": "caocao", "tag": "noble", "line": "그대 같은 명장을 어둠 속에 묻어 둘 수는 없다!"},
+              "note": "설전 · 장료 동요 (방어 저하)",
+              "effects": [
+                {"op": "shiftAlignment", "delta": -20},
+                {"op": "applyStatus", "actor": "zhang_liao", "status": "def_down", "turns": 2}
+              ]
+            },
+            {
+              "label": "“패자의 성을 지켜 무엇하리. 살길을 열어 줄 때 물러나라.”",
+              "tone": "smug",
+              "hint": "패도 +20 · 장료 혼란(2턴)",
+              "cutin": {"actor": "caocao", "tag": "smug", "line": "천하의 대세는 이미 기울었다!"},
+              "note": "설전 · 장료 혼란",
+              "effects": [
+                {"op": "shiftAlignment", "delta": 20},
+                {"op": "applyStatus", "actor": "zhang_liao", "status": "confused", "turns": 2}
+              ]
+            }
+          ]
+        }
+      },
+      "duels": {
+        "dianwei_lvbu": {
+          "title": "일기토 · 전위 vs 여포",
+          "left": "dianwei",
+          "right": "lvbu",
+          "leftMood": "angry",
+          "rightMood": "angry",
+          "prompt": "여포: “호오, 네가 조조의 호위무장 전위인가! 내 방천화극을 받아 보아라!”",
+          "choices": [
+            {
+              "label": "쌍극으로 정면 격돌해 여포의 기세를 꺾는다.",
+              "tone": "duel",
+              "hint": "여포 혼란(2턴) · 전위 공격 상승(3턴)",
+              "cutin": {"actor": "dianwei", "tag": "duel", "line": "물러서지 않는다! 주군의 길은 내가 연다!"},
+              "note": "일기토 격돌 · 여포 동요 & 전위 기세 상승",
+              "effects": [
+                {"op": "applyStatus", "actor": "lvbu", "status": "confused", "turns": 2},
+                {"op": "applyStatus", "actor": "dianwei", "status": "atk_up", "turns": 3},
+                {"op": "setFlag", "key": "lvbu_duel", "value": true}
+              ]
+            }
+          ]
+        }
+      },
+      "events": [
+        {
+          "id": "debate_liao",
+          "trigger": "adjacent",
+          "actorA": "caocao",
+          "actorB": "zhang_liao",
+          "once": true,
+          "label": "장료와의 설전",
+          "effects": [{"op": "debate", "id": "liao_debate"}]
+        },
+        {
+          "id": "duel_lvbu",
+          "trigger": "adjacent",
+          "actorA": "dianwei",
+          "actorB": "lvbu",
+          "once": true,
+          "label": "전위·여포 일기토",
+          "effects": [{"op": "duel", "id": "dianwei_lvbu"}]
+        }
+      ],
+      "campBriefings": [
+        {"ifFlag": "smug_debate", "text": "복양 나루 승전 후 전위와 발석차가 합류했습니다. 비바람 속 복양성 야습을 준비하십시오."},
+        {"text": "전위(무도가)와 발석차(포차)가 합류했습니다. 군영 상점과 병종 승급을 정비하고 출진하십시오."}
+      ],
+      "endings": [
+        {"maxAlignment": -20, "title": "제1부 완결 · 왕도의 영웅", "letter": "곽가의 평 · “인덕과 용맹으로 복양을 되찾으셨으니, 천하의 인재가 모여들 것입니다.”"},
+        {"minAlignment": 20, "title": "제1부 완결 · 난세의 패왕", "letter": "곽가의 평 · “과감한 패도로 여포를 몰아내셨으니, 이제 중원의 패권을 겨룰 때입니다.”"},
+        {"title": "제1부 완결 · 복양성 탈환", "letter": "하후돈의 평 · “연주 전역이 다시 위군 깃발 아래 놓였습니다.”"}
+      ],
+      "outros": [
+        {
+          "lines": [
+            ["dianwei", "여포군이 동문으로 퇴각했습니다! 복양성은 이제 아군의 것입니다!", "normal"],
+            ["caocao", "전군 수고했다. 연주를 굳히고 다음 원정을 준비하자.", "serious"]
           ]
         }
       ],

@@ -73,6 +73,9 @@ static func crit_chance(p, units: Dictionary, id: String, target: String, tile: 
 	var bonus = 8 if p.field.height(source) > p.field.height(tile) else 0
 	if p.has_effect(id, "high_crit") and p.field.height(source) > p.field.height(tile):
 		bonus += 25
+	# Forest ambush crit bonus
+	if p.is_v2() and p.battle.map[source.y][source.x] == "T":
+		bonus += 12
 	if units[target].get("statuses", {}).has("confused"):
 		bonus += 20
 	return clampi(8 + (luk_a - luk_b) * 2 + bonus, 0, 95)
@@ -116,6 +119,12 @@ static func forecast_detail(p, units: Dictionary, id: String, dest: Vector2i, ta
 		hooks.append("연격")
 	if p.has_effect(target, "mp_shield") and int(t.get("mp", 0)) > 0:
 		hooks.append("MP방어")
+	if bool(p.class_info(p.kind(id)).get("splash", false)):
+		hooks.append("범위포격")
+	if p.has_effect(id, "canto"):
+		hooks.append("재이동")
+	if p.is_v2() and p.battle.map[dest.y][dest.x] == "T":
+		hooks.append("숲기습")
 	var matchup_mult = p.matchup_multiplier(id, target)
 	var matchup_lbl = p.matchup_tag(id, target)
 	return {
@@ -200,6 +209,14 @@ static func resolve_combat(b, id: String, target: String):
 			return
 	# 2. Primary attack
 	var killed = apply_strike(b, id, target, det.damage, false, src, dst)
+	# 2b. Catapult / Siege splash damage to enemies adjacent to impact tile
+	if bool(b.p.class_info(b.p.kind(id)).get("splash", false)):
+		var splash_dmg = maxi(1, int(round(det.damage * 0.6)))
+		for other in b.units.keys():
+			if other == target or not other in b.units:
+				continue
+			if b.units[other].ai != b.units[id].ai and Pathfinder.distance(dst, b.units[other].pos) == 1:
+				apply_strike(b, id, other, splash_dmg, false, src, b.units[other].pos, "범위")
 	# 3. Double attack (연격)
 	if not killed and target in b.units and b.p.rules().get("rng_combat", false):
 		if b.state.roll(det.double_pct):
@@ -263,6 +280,15 @@ static func cast_v2_skill(b, id: String, dest: Vector2i, skill_id: String, targe
 	var element = str(sk.get("element", ""))
 	if element == "fire" and b.state.weather == "rain":
 		return false
+	if element == "scout":
+		b.units[id].mp = int(b.units[id].get("mp", 0)) - mp_cost
+		var rad = int(sk.get("radius", 3))
+		var turns = int(sk.get("turns", 2))
+		b.fog.add_flare(dest, rad, turns)
+		b.fog.recompute(b.p, b.units, b.state.weather)
+		b.state.queue_cutin(id, "skill", _cutin_line(b.p, id, "skill", "척후를 보내 전장의 안개를 걷어라!"))
+		b.note("%s · %s (시야 개방 %d턴)" % [b.name_of(id), str(sk.get("name", "정찰")), turns])
+		return true
 	var affected = []
 	var power = int(sk.get("power", 0))
 	var r = sk.get("range", [1, 2])
