@@ -45,22 +45,15 @@ func _tile(v):
 	return Rect2(origin+p.field.top(v)*cell,Vector2.ONE*cell)
 
 func _backdrop():
-	draw_rect(Rect2(0,0,1440,900),Color("15100d"))
-	# Faint parchment map contour lines outside the playable battlefield.
-	for ring in 17:
-		var poly = PackedVector2Array()
-		for i in 121:
-			var a = TAU*i/120
-			var r = 0.59+ring*0.054+0.042*sin(5*a+ring*0.31)+0.033*sin(8*a-ring*0.08)+0.022*sin(17*a)
-			var pos = Vector2(528,483)+Vector2(437*cos(a),327*sin(a))*r
-			if pos.x>9 and pos.x<1028 and pos.y>94 and pos.y<841:
-				poly.append(pos)
-			else:
-				if poly.size()>1:
-					draw_polyline(poly,Color("c8a36314"),1)
-				poly.clear()
-		if poly.size()>1:
-			draw_polyline(poly,Color("c8a36314"),1)
+	# Classic 1998 KOEI dark slate tiled battlefield backdrop (no modern contour rings).
+	draw_rect(Rect2(0,0,1440,900),Color("151a20"))
+	var sq = 24
+	for iy in 38:
+		for ix in 43:
+			if (ix + iy) % 2 == 0:
+				draw_rect(Rect2(ix * sq, iy * sq, sq, sq), Color("1a2028"))
+	draw_rect(Rect2(4, 91, 1020, 756), Color("0d1014"), false, 2.0)
+	draw_rect(Rect2(6, 93, 1016, 752), Color("3c4552"), false, 1.0)
 
 func _cliff(v,tile,key):
 	var south = v+SOUTH
@@ -209,6 +202,8 @@ func _draw():
 		if key=="m":
 			tint *= Color("9ab09e")
 		_surface(v,tile,_water(v,key) if key in WATER else tiles[symbol+str(variant)],tint)
+		if not v in p.field.outlines:
+			draw_rect(tile, Color("10150d44"), false, 1.0)
 		_cliff(v,tile,key)
 		if key=="s":
 			_road(v,tile,key)

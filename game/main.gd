@@ -188,7 +188,13 @@ func open_menu():
 	queue_redraw()
 
 func board_click(v):
-	if motion != null or cutin_view.active() or b.phase != "ally" or not pack.inside(v) or action != "" or modal != "":
+	if motion != null or cutin_view.active() or b.phase != "ally" or not pack.inside(v) or modal != "":
+		return
+	if action != "":
+		# Double-clicking the already-targeted enemy/ally commits immediately!
+		if action in ["attack", "heal"] and target != "" and target in b.units and b.units[target].pos == v:
+			commit()
+			return
 		return
 	notice = ""
 	var id = b.occupant(v)
@@ -336,11 +342,37 @@ func end_turn():
 	update_threat()
 	queue_redraw()
 
+func _trigger_juice(power: float, duration: float, stop_sec: float, fcol: Color = Color.TRANSPARENT):
+	if reduced:
+		return
+	shake_power = maxf(shake_power, power)
+	shake_time = maxf(shake_time, duration)
+	if not fast and DisplayServer.get_name() != "headless":
+		hitstop = maxf(hitstop, stop_sec)
+	if fcol.a > 0.01:
+		flash_color = fcol
+		flash_alpha = maxf(flash_alpha, fcol.a)
+
 func _process(delta):
 	clock_time += delta
 	if notice != "" and clock_time > notice_until:
 		notice = ""
 		queue_redraw()
+	if shake_time > 0.0:
+		shake_time = maxf(0.0, shake_time - delta)
+		if shake_time <= 0.0:
+			shake_offset = Vector2.ZERO
+			shake_power = 0.0
+		else:
+			var amp = shake_power * (shake_time / 0.25)
+			shake_offset = Vector2(sin(clock_time * 95.0) * amp, cos(clock_time * 117.0) * amp * 0.7)
+		queue_redraw()
+	if flash_alpha > 0.0:
+		flash_alpha = maxf(0.0, flash_alpha - delta * 2.4)
+		queue_redraw()
+	if hitstop > 0.0:
+		hitstop = maxf(0.0, hitstop - delta)
+		return
 	var dt = delta * (4.0 if fast else 1.0)
 	if cutin_view.active():
 		cutin_view.advance(dt)
@@ -350,6 +382,16 @@ func _process(delta):
 		var cue = motion.advance(dt)
 		if cue != "":
 			sound.cue(cue)
+		for imp in motion.just_impacted:
+			var h = imp.hit
+			if bool(h.get("miss", false)) or int(h.get("amount", 0)) > 0:
+				continue
+			var heavy = bool(h.get("crit", false)) or int(h.get("hp", 1)) == 0 or imp.element in ["fire", "water"] or imp.style == "cart"
+			if heavy:
+				var fcol = Color("ff6a2648") if imp.element == "fire" else (Color("66d4ff44") if imp.element == "water" else Color("fff0a846"))
+				_trigger_juice(12.0, 0.26, 0.075, fcol)
+			else:
+				_trigger_juice(5.5, 0.14, 0.040)
 		if motion.elapsed >= motion.duration:
 			finish_order()
 		else:
@@ -587,6 +629,20 @@ func click(id):
 		"wait":
 			action = "wait"
 			commit()
+		"quick_attack":
+			for tid in marked:
+				if marked[tid] == "attack":
+					target = tid
+					action = "attack"
+					sound.cue("pick")
+					break
+		"quick_heal":
+			for tid in marked:
+				if marked[tid] == "heal":
+					target = tid
+					action = "heal"
+					sound.cue("pick")
+					break
 		"event", "skill", "potion":
 			action = id
 			if id == "skill":
@@ -702,10 +758,11 @@ func _draw():
 	elif b != null:
 		draw_board()
 		if cell > fit_cell:
-			box(1028, 87, 412, 764, Color("15100d"))
+			box(1028, 87, 412, 764, Color("1c222a"))
 		hud.draw_header(self)
 		hud.draw_sidebar(self)
 		hud.draw_status(self)
+		draw_inline_menu()
 	if modal != "":
 		buttons.clear()
 		draw_overlay()
@@ -716,26 +773,25 @@ func _draw():
 		txt(notice, 396, 58, 19, PAPER, 646, 1, bold)
 
 func draw_home():
-	# Classic KOEI Sangokushi lacquer & gold-foil title screen (no cartoon art).
-	draw_rect(Rect2(0, 0, 1440, 900), Color("120c09"))
-	for i in 45:
-		draw_line(Vector2(0, i * 20), Vector2(1440, i * 20), Color("24191355"), 1.0)
-	panel(44, 40, 1352, 820, Color("1a120e"), GOLD, true)
-	panel(64, 60, 1312, 780, Color("160f0c"), BRONZE, false)
+	# Classic 1998 Win98/KOEI dark slate beveled title screen.
+	draw_rect(Rect2(0, 0, 1440, 900), Color("141920"))
+	for i in range(0, 900, 4):
+		draw_line(Vector2(0, i), Vector2(1440, i), Color("0c101466"), 1.0)
+	panel(44, 40, 1352, 820, PANEL, GOLD, true)
+	panel(64, 60, 1312, 780, PANEL_ALT, BRONZE, false)
 	# Vertical classical calligraphy watermark on the right
-	txt("三", 1090, 260, 132, Color("2b1e16"), 180, 1, title)
-	txt("國", 1090, 410, 132, Color("2b1e16"), 180, 1, title)
-	txt("志", 1090, 560, 132, Color("2b1e16"), 180, 1, title)
-	txt("沈着傳", 980, 690, 62, Color("3c2a1e"), 360, 1, title)
+	txt("三", 1090, 260, 132, Color("242c36"), 180, 1, title)
+	txt("國", 1090, 410, 132, Color("242c36"), 180, 1, title)
+	txt("志", 1090, 560, 132, Color("242c36"), 180, 1, title)
+	txt("沈着傳", 980, 690, 62, Color("2e3845"), 360, 1, title)
 	# Imperial crimson seal + title block
-	box(114, 128, 72, 72, Color("8c271d"), GOLD)
-	box(120, 134, 60, 60, Color.TRANSPARENT, Color("d89159"))
+	panel(114, 128, 72, 72, Color("8c271d"), GOLD, false)
 	txt("魏", 114, 181, 46, PAPER, 72, 1, title)
-	txt("三  國  志  ·  KOEI  오 마 쥬", 210, 178, 24, GOLD, 540, 0, title)
-	txt("삼국지 침착전", 112, 304, 86, Color("080504"), 680, 0, title)
-	txt("삼국지 침착전", 108, 300, 86, PAPER, 680, 0, title)
-	box(112, 330, 520, 2, GOLD)
-	txt("전장의 안개  ·  양군 ZoC  ·  병종 상성  ·  설전과 일기토", 112, 366, 20, MUTED, 620, 0, title)
+	txt("三  國  志  ·  1998  고 전  오 마 쥬", 210, 178, 22, GOLD, 540, 0, title)
+	txt("삼국지 침착전", 112, 304, 82, INK, 680, 0, title)
+	txt("삼국지 침착전", 108, 300, 82, PAPER, 680, 0, title)
+	box(112, 326, 520, 2, GOLD)
+	txt("전장의 안개  ·  양군 ZoC  ·  병종 상성  ·  설전과 일기토", 112, 362, 19, MUTED, 640, 0, title)
 	var options = [
 		["pilot", "침착전 출진  ·  복양 전투"],
 		["new", "1장 체험  ·  비어 있는 군기"],
@@ -745,20 +801,9 @@ func draw_home():
 		["exit", "게임 종료"]
 	]
 	for i in options.size():
-		var rect = Rect2(114, 404 + i * 62, 436, 52)
-		var hot = rect.has_point(mouse)
-		var is_primary = i == 0
-		var bg = Color("8c2d21") if (hot or is_primary) else Color("241a15")
-		if hot and is_primary:
-			bg = bg.lightened(0.15)
-		draw_rect(rect, bg)
-		draw_rect(rect, GOLD if (hot or is_primary) else BRONZE, false, 1.5)
-		diamond(Vector2(142, rect.position.y + 26), 6, PAPER if (hot or is_primary) else GOLD)
-		txt(options[i][1], 168, rect.position.y + 34, 21, Color("fff3d4") if (hot or is_primary) else PAPER, 320, 0, title)
-		txt("›", 514, rect.position.y + 35, 24, PAPER if (hot or is_primary) else GOLD)
-		buttons.append([rect, options[i][0]])
+		button(options[i][0], options[i][1], 114, 404 + i * 62, 436, 52, i == 0)
 	txt("후한 말 난세를 배경으로 한 정통 전술 SRPG", 114, 808, 17, MUTED)
-	txt("F11  전체 화면    ·    v0.5", 980, 808, 17, MUTED, 350, 2)
+	txt("F11 전체 화면   ·   v0.5", 980, 808, 17, MUTED, 350, 2)
 
 func _ending_summary() -> Array:
 	var endings = pack.battle.get("endings", [])

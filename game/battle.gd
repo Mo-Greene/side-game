@@ -366,7 +366,31 @@ func _change_hp(id, target, amount, counter = false):
 	hits.append({"actor": id, "target": target, "before": before, "hp": after,
 		"amount": amount if amount < 0 else after - before, "counter": counter})
 
+func on_unit_defeated(target_id: String, was_enemy: bool):
+	if not p.is_v2():
+		return
+	var actor = p.data.actors.get(target_id, {})
+	var dline = str(actor.get("deathLine", ""))
+	if not dline.is_empty():
+		state.queue_cutin(target_id, "hurt", dline)
+	if not was_enemy:
+		return
+	for entry in p.battle.enemies + p.battle.get("waves", []):
+		if str(entry.get("actor", "")) != target_id:
+			continue
+		var dgold = int(entry.get("dropGold", 0))
+		if dgold > 0:
+			p.campaign.earn_gold(dgold)
+			note("전리품 · 군자금 +%d금" % dgold)
+		var ditem = str(entry.get("dropItem", ""))
+		if not ditem.is_empty():
+			p.campaign.grant_item(ditem)
+			var iname = str(p.item_table().get(ditem, {}).get("name", ditem))
+			note("전리품 · %s 획득!" % iname)
+		break
+
 func _strike(id, target, amount, counter):
+	var was_enemy = target in units and units[target].ai != ""
 	_change_hp(id, target, -amount, counter)
 	var message = "%s%s → %s   −%d" % [name_of(id), " 반격" if counter else "", name_of(target), amount]
 	hits.back().message = message
@@ -374,6 +398,7 @@ func _strike(id, target, amount, counter):
 	if units[target].hp <= 0:
 		units.erase(target)
 		note(name_of(target) + " 철수")
+		on_unit_defeated(target, was_enemy)
 
 func _fight(id, target):
 	CombatRules.resolve_combat(self, id, target)

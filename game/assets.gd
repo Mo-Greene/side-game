@@ -58,6 +58,13 @@ func cutin(folder: String, id: String, tag: String = "") -> Texture2D:
 		return base
 	return portrait(folder, id, tag)
 
+func unit_sprite(folder: String, id: String, pose: String = "idle") -> Texture2D:
+	if not pose.is_empty() and pose != "idle":
+		var posed = load_image(folder, "sprites", id + "_" + pose)
+		if posed != null:
+			return posed
+	return load_image(folder, "sprites", id)
+
 func bgm(folder: String, track_id: String) -> AudioStream:
 	if folder.is_empty() or not _safe_token(track_id):
 		return null

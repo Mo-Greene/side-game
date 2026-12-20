@@ -5,21 +5,21 @@ const Playback = preload("res://game/playback.gd")
 const Effects = preload("res://game/effects.gd")
 const Art = preload("res://game/art.gd")
 const CombatRules = preload("res://game/combat_rules.gd")
-const GOLD = Color("e0b863")
-const BRONZE = Color("8c6b3f")
-const PAPER = Color("f3e5c3")
-const JADE = Color("72b4d4")
-const MUTED = Color("b29f80")
-const RED = Color("d95b43")
-const INK = Color("18120e")
-const PANEL = Color("241b16")
-const PANEL_ALT = Color("2c211b")
-const EDGE = Color("6e5435")
+const GOLD = Color("e8c45a")
+const BRONZE = Color("7b8594")
+const PAPER = Color("f0f0e6")
+const JADE = Color("78b8d6")
+const MUTED = Color("a6b0bd")
+const RED = Color("d95838")
+const INK = Color("101014")
+const PANEL = Color("262d36")
+const PANEL_ALT = Color("1b2026")
+const EDGE = Color("4b5563")
 const MAP_WINDOW = Rect2(0,87,1028,764)
 const MAP_CENTER = Vector2(532,473)
 const MAP_FIT = Vector2(922,688)
 const MAX_CELL = 122.0
-const NAMES = {"bow":"궁병","spear":"창병","horse":"기병","medic":"의원","cart":"수레"}
+const NAMES = {"bow":"궁병","spear":"창병","horse":"기병","medic":"의원","cart":"수레","lord":"군주"}
 var face: Font = SystemFont.new()
 var bold: Font = SystemFont.new()
 var title: Font = SystemFont.new()
@@ -63,6 +63,12 @@ var action = ""
 var target = ""
 var fast = false
 var reduced = false
+var shake_offset = Vector2.ZERO
+var shake_time = 0.0
+var shake_power = 0.0
+var flash_alpha = 0.0
+var flash_color = Color.WHITE
+var hitstop = 0.0
 
 func visible_units():
 	return b.units if motion==null else motion.units
@@ -89,7 +95,15 @@ func portrait(id,rect,mood=""):
 		draw_texture_rect(sprites["a"+vis+"idle"],rect,false)
 
 func init_canvas():
-	if OS.has_feature("web") and ResourceLoader.exists("res://art/fonts/GowunBatang-Regular.ttf"):
+	if ResourceLoader.exists("res://art/fonts/NeoDunggeunmo.ttf"):
+		var retro: FontFile = load("res://art/fonts/NeoDunggeunmo.ttf")
+		if retro != null:
+			retro.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+			retro.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+			face = retro
+			bold = retro
+			title = retro
+	elif OS.has_feature("web") and ResourceLoader.exists("res://art/fonts/GowunBatang-Regular.ttf"):
 		face = load("res://art/fonts/GowunBatang-Regular.ttf")
 		bold = load("res://art/fonts/GowunBatang-Bold.ttf")
 		title = bold
@@ -176,20 +190,26 @@ func box(x,y,w,h,c,border=null):
 	if border != null:
 		draw_rect(r,border,false,1.0)
 
-# Classic Koei Sangokushi frame: lacquer body, bevel edges, inner bronze trim, corner studs.
-func panel(x,y,w,h,bg=PANEL,outer=GOLD,ornate=true):
+# Classic 1998 KOEI Win98 3D raised bevel window frame (crisp pixel borders, no modern flat style).
+func panel(x,y,w,h,bg=PANEL,outer=BRONZE,ornate=true):
 	var r = Rect2(x,y,w,h)
 	draw_rect(r,bg)
-	draw_line(Vector2(x,y),Vector2(x+w,y),Color("4a3828"),2.0)
-	draw_line(Vector2(x,y),Vector2(x,y+h),Color("4a3828"),2.0)
-	draw_line(Vector2(x,y+h),Vector2(x+w,y+h),Color("0d0907"),2.0)
-	draw_line(Vector2(x+w,y),Vector2(x+w,y+h),Color("0d0907"),2.0)
-	draw_rect(r,outer,false,1.5)
+	var hi = Color("7d8899") if bg == PANEL else Color("586270")
+	var lo = Color("0d0f14")
+	draw_rect(Rect2(x,y,w,2),hi)
+	draw_rect(Rect2(x,y,2,h),hi)
+	draw_rect(Rect2(x,y+h-2,w,2),lo)
+	draw_rect(Rect2(x+w-2,y,2,h),lo)
+	draw_rect(r,INK,false,1.0)
 	if w>24 and h>24:
-		draw_rect(r.grow(-4),EDGE,false,1.0)
+		var inner = r.grow(-4)
+		draw_rect(Rect2(inner.position.x,inner.position.y,inner.size.x,1),lo)
+		draw_rect(Rect2(inner.position.x,inner.position.y,1,inner.size.y),lo)
+		draw_rect(Rect2(inner.position.x,inner.end.y-1,inner.size.x,1),EDGE)
+		draw_rect(Rect2(inner.end.x-1,inner.position.y,1,inner.size.y),EDGE)
 	if ornate and w>=64 and h>=64:
-		for pt in [Vector2(x+5,y+5),Vector2(x+w-5,y+5),Vector2(x+5,y+h-5),Vector2(x+w-5,y+h-5)]:
-			draw_rect(Rect2(pt-Vector2(2,2),Vector2(4,4)),GOLD)
+		for pt in [Vector2(x+4,y+4),Vector2(x+w-6,y+4),Vector2(x+4,y+h-6),Vector2(x+w-6,y+h-6)]:
+			draw_rect(Rect2(pt,Vector2(3,3)),outer)
 
 # Classic JoJo-den alignment bar: Blue (왕도/충의, -100) <-> Red (패도/간웅, +100).
 func alignment_bar(x,y,w,h,val:int):
@@ -235,23 +255,24 @@ func paragraph(s,x,y,w,sz=19,c=PAPER):
 func button(id,s,x,y,w,h=42,accent=false,disabled=false):
 	var r = Rect2(x,y,w,h)
 	var hot = r.has_point(mouse) and not disabled
-	var bg = Color("8c2d21") if accent else Color("2f231b")
-	var hi = Color("c95742") if accent else Color("544030")
-	var lo = Color("47140e") if accent else Color("120c09")
+	var bg = Color("8c2b20") if accent else Color("38414f")
+	var hi = Color("d4624c") if accent else Color("7c8899")
+	var lo = Color("3b0f0a") if accent else Color("14181f")
 	if disabled:
-		bg = Color("211b17")
-		hi = Color("302822")
-		lo = Color("110d0b")
+		bg = Color("22272e")
+		hi = Color("343b45")
+		lo = Color("101317")
 	elif hot:
-		bg = bg.lightened(0.18)
+		bg = bg.lightened(0.16)
 		hi = GOLD
 	draw_rect(r,bg)
-	draw_line(Vector2(x+1,y+1),Vector2(x+w-1,y+1),hi,1.5)
-	draw_line(Vector2(x+1,y+1),Vector2(x+1,y+h-1),hi,1.5)
-	draw_line(Vector2(x+1,y+h-1),Vector2(x+w-1,y+h-1),lo,1.5)
-	draw_line(Vector2(x+w-1,y+1),Vector2(x+w-1,y+h-1),lo,1.5)
-	draw_rect(r,GOLD if hot or accent else BRONZE,false,1.2)
-	txt(s,x,y+h/2.0+7,19,MUTED if disabled else (Color("fff3d4") if accent or hot else PAPER),w,1,bold)
+	draw_rect(Rect2(x+1,y+1,w-2,2),hi)
+	draw_rect(Rect2(x+1,y+1,2,h-2),hi)
+	draw_rect(Rect2(x+1,y+h-3,w-2,2),lo)
+	draw_rect(Rect2(x+w-3,y+1,2,h-2),lo)
+	draw_rect(r,GOLD if hot else INK,false,1.0)
+	txt(s,x+1,y+h/2.0+8,18,INK,w,1,bold)
+	txt(s,x,y+h/2.0+7,18,MUTED if disabled else (Color("fff6cc") if accent or hot else PAPER),w,1,bold)
 	if not disabled:
 		buttons.append([r,id])
 
@@ -282,16 +303,19 @@ func _paint_cell(v,color,inset=0.0,border=0.0,layer=null):
 		layer.draw_polyline(points,color,border)
 
 func sprite(id,center,side,done=false,pose="idle",modulate_color=Color.WHITE,facing=null):
-	var k = pack.kind(id)
-	var vis = pack.class_visual(k)
-	var tier = pack.class_tier(k)
 	var enemy = visible_units()[id].ai!=""
-	var key = ("e" if enemy else "a") + vis + pose + ("" if tier <= 1 else str(tier))
+	var tex: Texture2D = pack.custom_sprite(id, pose)
+	if tex == null:
+		var k = pack.kind(id)
+		var vis = pack.class_visual(k)
+		var tier = pack.class_tier(k)
+		var key = ("e" if enemy else "a") + vis + pose + ("" if tier <= 1 else str(tier))
+		tex = sprites[key]
 	var r = Rect2(center-Vector2.ONE*side/2.0,Vector2.ONE*side)
 	var flip = enemy if facing==null else facing
 	if flip:
 		r.size.x = -r.size.x
-	draw_texture_rect(sprites[key],r,false,(Color("9daca1") if done else Color.WHITE)*modulate_color)
+	draw_texture_rect(tex,r,false,(Color("9daca1") if done else Color.WHITE)*modulate_color)
 
 func _cursor_brackets(v, color, width = 2.5):
 	var r = tile_rect(v).grow(-2)
@@ -395,26 +419,67 @@ func _draw_levels():
 			levels_layer.draw_rect(Rect2(tip,Vector2.ONE*sz),Color("172729e2"))
 			levels_layer.draw_string(bold,tip+Vector2(0,sz*0.79),"×" if blocked else str(z),1,sz,font_size,RED if blocked else PAPER)
 
+func _cell_corners(v, color, length_ratio = 0.22, width = 2.0):
+	var r = tile_rect(v).grow(-3)
+	var L = clampf(cell * length_ratio, 4.0, 12.0)
+	var p = r.position
+	var e = r.end
+	draw_line(p, p + Vector2(L, 0), color, width)
+	draw_line(p, p + Vector2(0, L), color, width)
+	draw_line(Vector2(e.x, p.y), Vector2(e.x - L, p.y), color, width)
+	draw_line(Vector2(e.x, p.y), Vector2(e.x, p.y + L), color, width)
+	draw_line(Vector2(p.x, e.y), Vector2(p.x + L, e.y), color, width)
+	draw_line(Vector2(p.x, e.y), Vector2(p.x, e.y - L), color, width)
+	draw_line(e, e - Vector2(L, 0), color, width)
+	draw_line(e, e - Vector2(0, L), color, width)
+
+func _selected_attack_rim() -> Dictionary:
+	var rim = {}
+	if selected == "" or not reach.has("costs") or not selected in b.units:
+		return rim
+	var r = pack.stats(selected).range
+	if r == null:
+		return rim
+	var pat = b.attack_pattern(selected)
+	var no_move_atk = bool(pack.class_info(pack.kind(selected)).get("noMoveAttack", false))
+	var sources = [b.units[selected].pos] if no_move_atk else reach.costs.keys()
+	for src in sources:
+		for tile in b.ring(src, r, true, pat):
+			if tile in reach.costs or tile in rim:
+				continue
+			if pack.terrain(tile).cost != null and pack.field.in_range(src, tile, r, true, pat):
+				rim[tile] = true
+	return rim
+
 func _board_base():
 	levels_layer.visible = show_heights and motion==null
 	if motion==null:
 		if pack.rules().get("zoc",false) and (not inspected_order.is_empty() or not threat.is_empty()):
 			for v in b.zoc_tiles(false):
-				_paint_cell(v,Color("48b8d636"),2)
-				_paint_cell(v,Color("73dcf290"),3,1.5)
+				_paint_cell(v,Color("38b6ff52"),2)
+				_paint_cell(v,Color("9be7ffcc"),2.5,2.0)
 		var danger = inspected_threat if not inspected_order.is_empty() else threat
 		for v in danger:
-			_paint_cell(v,Color("b3463345"),3)
-			_paint_cell(v,Color("a73b2c"),3,2)
+			_paint_cell(v,Color("d9302568"),2)
+			_paint_cell(v,Color("ff8a80e0"),2.5,2.0)
+			var dr = tile_rect(v).grow(-5)
+			draw_line(dr.position, dr.end, Color("ffb3ab66"), 1.5)
 		if dest==Pack.INVALID and reach.has("costs"):
 			var zoc_stops = reach.get("zoc_stops",{})
+			# 1. Outer attackable range from reachable tiles (classic SRPG red band)
+			for v in _selected_attack_rim():
+				_paint_cell(v,Color("e539356e"),1.5)
+				_paint_cell(v,Color("ff9e9ee8"),2.0,2.0)
+			# 2. Reachable movement tiles (high-visibility classic blue + crisp inner border)
 			for v in reach.costs:
-				_paint_cell(v,Color("127daf55"),1)
 				if v in zoc_stops:
-					_paint_cell(v,Color("f28b50"),3,2.5)
-					diamond(point(v),cell*0.11,Color("f28b50"))
+					_paint_cell(v,Color("ef6c0082"),1.5)
+					_paint_cell(v,Color("ffd54ff0"),2.0,2.5)
+					diamond(point(v),cell*0.12,Color("ffe082"))
 				else:
-					draw_circle(point(v),cell*0.07,Color("dcfff6"))
+					_paint_cell(v,Color("1e88e578"),1.5)
+					_paint_cell(v,Color("9be7fff0"),2.0,2.0)
+					_cell_corners(v, Color("ffffffcc"), 0.18, 1.5)
 	for key in b.state.tile_effects:
 		var eff = b.state.tile_effects[key]
 		if eff.get("type","") == "burning":
@@ -507,8 +572,6 @@ func _unit(id):
 	var m = center-Vector2(0,cell*0.04)
 	if frame!=null:
 		sprite(id,m,cell*1.02,false,frame.key,Color(frame.color,alpha),flip)
-		if frame.arm:
-			Effects.equipment(self,m,frame,motion.active,flip)
 	else:
 		sprite(id,m,cell*1.02,done,"idle",Color("8c867b") if done else Color.WHITE,flip)
 	if alpha<0.70:
@@ -566,10 +629,12 @@ func _draw_preview(stop):
 	if not attack_area.is_empty() and action in ["","skill"]:
 		var sk = CombatRules.skill_def(pack,selected,target) if action=="skill" else {}
 		var aid = action=="skill" and int(sk.get("power",0))>0
-		var tone = JADE if aid else Color("ed993f")
+		var fill_tone = Color("2ecc717a") if aid else Color("ff3b307a")
+		var rim_tone = Color("b8ffd4f2") if aid else Color("ffc7bdf2")
 		for v in attack_area.open:
-			_paint_cell(v,Color(tone,0.23 if action=="skill" else 0.17),2)
-			_paint_cell(v,Color(tone,0.73),3,1.5)
+			_paint_cell(v,fill_tone,1.5)
+			_paint_cell(v,rim_tone,2.0,2.5)
+			_cell_corners(v, Color("ffffffdd"), 0.20, 1.8)
 		for v in attack_area.blocked:
 			var center = point(v)
 			var d = Vector2(0.19,0.19)*cell
@@ -621,15 +686,23 @@ func _damage_numbers():
 		var pos = point(event.pos)-Vector2(0,cell*(0.30+0.40*t))
 		var is_miss = bool(event.hit.get("miss",false))
 		var is_crit = bool(event.hit.get("crit",false))
+		var is_kill = int(event.hit.get("hp", 1)) == 0
 		var value = "회피" if is_miss else (("%+d!" if is_crit else "%+d") % event.hit.amount)
 		var tint = MUTED if is_miss else (GOLD if is_crit else (JADE if event.hit.amount>0 else Color("fff1d1")))
 		var alpha = 1-smoothstep(0.68,1.0,t)
-		var sz = int(clampf(cell*0.39,16,29)+5*sin(PI*minf(1,t*3)))
+		var sz = int(clampf(cell*0.42,18,32)+6*sin(PI*minf(1,t*3)))
 		for off in [Vector2(0,2),Vector2(2,0),Vector2(-2,0),Vector2(0,-2)]:
 			txt(value,pos.x-55+off.x,pos.y+off.y,sz,Color(INK,alpha),110,1,bold)
 		txt(value,pos.x-55,pos.y,sz,Color(tint,alpha),110,1,bold)
+		if is_kill and not is_miss:
+			var ky = pos.y - sz - 2
+			for off in [Vector2(0,2),Vector2(2,0),Vector2(-2,0),Vector2(0,-2)]:
+				txt("격파!",pos.x-55+off.x,ky+off.y,22,Color(INK,alpha),110,1,bold)
+			txt("격파!",pos.x-55,ky,22,Color(GOLD,alpha),110,1,bold)
 
 func draw_board():
+	if not shake_offset.is_zero_approx():
+		draw_set_transform(shake_offset)
 	_board_base()
 	if not inspected_order.is_empty():
 		_draw_intent()
@@ -665,6 +738,10 @@ func draw_board():
 				var y = maxf(96,anchor.y-cell*0.79)
 				box(x,y,88,28,INK,GOLD)
 				txt(tag,x,y+20,16,GOLD,88,1,bold)
+		if not shake_offset.is_zero_approx():
+			draw_set_transform(Vector2.ZERO)
+		if flash_alpha > 0.01:
+			draw_rect(MAP_WINDOW, Color(flash_color, flash_alpha))
 		return
 	if selected!="" and stop in reach.costs and stop!=b.units[selected].pos:
 		var flip = b.units[selected].pos.x>stop.x
@@ -680,3 +757,76 @@ func draw_board():
 		var kind = "heal" if int(sk_info.get("power",0))>0 else "attack"
 		for id in b.skill_targets(selected,dest,target):
 			_target_badge(id,point(dest if id==selected else b.units[id].pos),kind,true)
+	if not shake_offset.is_zero_approx():
+		draw_set_transform(Vector2.ZERO)
+	if flash_alpha > 0.01:
+		draw_rect(MAP_WINDOW, Color(flash_color, flash_alpha))
+
+# Classic 1998 JoJo-den floating command menu right next to the unit on the battlefield (v2).
+func draw_inline_menu():
+	if not pack.is_v2() or modal != "" or motion != null or b == null or b.phase != "ally" or selected == "" or dest == Pack.INVALID:
+		return
+	var anchor = point(dest)
+	if action in ["attack", "heal"] and target != "" and target in b.units:
+		anchor = point(b.units[target].pos)
+	var pw = 176.0 if action == "" else 224.0
+	var right_x = anchor.x + cell * 0.62
+	var left_x = anchor.x - cell * 0.62 - pw
+	var prefer_left = right_x + pw > MAP_WINDOW.end.x - 10.0
+	if not prefer_left and action == "":
+		# Avoid covering a marked enemy/ally on the immediate right tile
+		for mid in marked:
+			if mid in b.units and b.units[mid].pos.x > dest.x and absi(b.units[mid].pos.y - dest.y) <= 1:
+				prefer_left = left_x >= 14.0
+				break
+	var px = left_x if prefer_left else right_x
+	px = clampf(px, 14.0, MAP_WINDOW.end.x - pw - 10.0)
+	if action == "":
+		var items = []
+		var evt = b.event_at(selected, dest)
+		if not evt.is_empty():
+			items.append(["event", str(evt.label), true, false])
+		var atk_ids = marked.keys().filter(func(k): return marked[k] == "attack")
+		var heal_ids = marked.keys().filter(func(k): return marked[k] == "heal")
+		if not atk_ids.is_empty():
+			items.append(["quick_attack", "공격 (%d)" % atk_ids.size(), true, false])
+		if not heal_ids.is_empty():
+			items.append(["quick_heal", "치료 (%d)" % heal_ids.size(), false, false])
+		if pack.is_v2():
+			for sid in CombatRules.known_skills(pack, selected):
+				var sk = CombatRules.skill_def(pack, selected, sid)
+				var ok = not b.skill_targets(selected, dest, sid).is_empty()
+				items.append(["skill:" + sid, "%s %dMP" % [str(sk.name), int(sk.get("mp", 0))], false, not ok])
+		elif pack.level > 1 and pack.kind(selected) in Battle.SKILLS:
+			var lsk = Battle.SKILLS[pack.kind(selected)]
+			items.append(["skill", str(lsk[0]), false, b.skill_targets(selected, dest).is_empty()])
+		if b.can_drink(selected):
+			items.append(["potion", "소모품 ×%d" % b.consumable_count(), false, false])
+		items.append(["wait", "대기", atk_ids.is_empty() and evt.is_empty(), false])
+		items.append(["back", "취소", false, false])
+		var ph = 14.0 + items.size() * 34.0
+		var py = clampf(anchor.y - ph * 0.5, MAP_WINDOW.position.y + 8.0, MAP_WINDOW.end.y - ph - 8.0)
+		panel(px, py, pw, ph, PANEL, GOLD, false)
+		for i in items.size():
+			var it = items[i]
+			button(it[0], it[1], px + 8, py + 8 + i * 34, pw - 16, 30, it[2], it[3])
+	else:
+		var ph = 114.0 if action == "attack" else 84.0
+		var py = clampf(anchor.y - ph * 0.5, MAP_WINDOW.position.y + 8.0, MAP_WINDOW.end.y - ph - 8.0)
+		panel(px, py, pw, ph, PANEL, GOLD, false)
+		if action == "attack" and target in b.units:
+			var det = b.forecast_detail(selected, dest, target)
+			txt("%s 공격" % b.name_of(target), px + 10, py + 24, 17, GOLD, pw - 20, 0, bold)
+			txt("피해 %d  명중%d%%  치명%d%%" % [det.damage, det.hit_pct, det.crit_pct], px + 10, py + 48, 15, PAPER, pw - 20)
+			txt("반격 %d" % det.counter if det.counter > 0 else "반격 없음", px + 10, py + 68, 15, RED if det.counter > 0 else JADE, pw - 20)
+		elif action == "skill":
+			var sk = CombatRules.skill_def(pack, selected, target)
+			txt("책략 · " + str(sk.get("name", "책략")), px + 10, py + 28, 17, GOLD, pw - 20, 0, bold)
+		elif action == "heal" and target in b.units:
+			txt("%s 치료 (+10)" % b.name_of(target), px + 10, py + 28, 17, JADE, pw - 20, 0, bold)
+		elif action == "potion":
+			txt("소모품 사용", px + 10, py + 28, 17, JADE, pw - 20, 0, bold)
+		else:
+			txt("행동 실행", px + 10, py + 28, 17, GOLD, pw - 20, 0, bold)
+		button("confirm", "실행", px + 8, py + ph - 38, pw * 0.56 - 10, 30, true)
+		button("back", "취소", px + pw * 0.56 + 4, py + ph - 38, pw * 0.44 - 12, 30)

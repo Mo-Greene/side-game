@@ -185,10 +185,12 @@ static func apply_strike(b, attacker: String, defender: String, base_dmg: int, c
 	b.hits.back().message = msg
 	b.hits.back()["crit"] = is_crit
 	b.note(msg)
+	var was_enemy = defender in b.units and b.units[defender].ai != ""
 	var killed = b.units[defender].hp <= 0
 	if killed:
 		b.units.erase(defender)
 		b.note(b.name_of(defender) + " 철수")
+		b.on_unit_defeated(defender, was_enemy)
 	return killed
 
 static func resolve_combat(b, id: String, target: String):

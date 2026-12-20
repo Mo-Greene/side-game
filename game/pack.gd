@@ -53,6 +53,9 @@ func portrait(id, mood = ""):
 func cutin(id, tag = ""):
 	return assets.cutin(folder, id, tag)
 
+func custom_sprite(id, pose = "idle"):
+	return assets.unit_sprite(folder, id, pose)
+
 func bgm(track_id):
 	return assets.bgm(folder, track_id)
 
@@ -260,7 +263,7 @@ func class_name_of(kind_id: String) -> String:
 
 func class_visual(kind_id: String) -> String:
 	var vis = str(class_info(kind_id).get("visual", kind_id))
-	return vis if vis in ["bow", "spear", "horse", "medic", "cart"] else "spear"
+	return vis if vis in ["bow", "spear", "horse", "medic", "cart", "lord"] else "spear"
 
 func class_group(kind_id: String) -> String:
 	return str(class_info(kind_id).get("group", kind_id))

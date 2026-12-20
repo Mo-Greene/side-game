@@ -6,25 +6,27 @@ const Battle = preload("res://game/battle.gd")
 const CombatRules = preload("res://game/combat_rules.gd")
 
 func draw_header(host):
-	host.box(0, 0, 1440, 87, Color("1a130f"))
-	host.box(0, 82, 1440, 2, host.BRONZE)
-	host.box(0, 85, 1440, 2, host.GOLD)
-	host.box(35, 17, 53, 53, Color("8c271d"), host.GOLD)
-	host.box(39, 21, 45, 45, Color.TRANSPARENT, Color("d99b69"))
-	host.txt("魏", 35, 57, 35, host.PAPER, 53, 1, host.title)
-	host.txt("삼국지", 107, 58, 36, host.PAPER, 130, 0, host.title)
-	host.txt("침착전", 236, 56, 26, host.GOLD, 160, 0, host.title)
-	host.box(412, 24, 1, 40, host.BRONZE)
-	host.txt(host.pack.battle.name, 434, 55, 25, host.PAPER, 244, 0, host.title)
-	var turn_label = "제 %02d / %02d 턴" % [host.b.turn, host.pack.battle.limit]
+	# Classic 1998 Win98/KOEI sunken-bevel top command bar
+	host.box(0, 0, 1440, 87, Color("20262e"))
+	host.box(0, 0, 1440, 2, Color("6c7787"))
+	host.box(0, 83, 1440, 2, Color("0d1014"))
+	host.box(0, 85, 1440, 2, Color("5a6473"))
+	host.panel(24, 16, 54, 54, Color("8c271d"), host.GOLD, false)
+	host.txt("魏", 24, 56, 34, host.PAPER, 54, 1, host.title)
+	host.txt("삼국지 침착전", 92, 56, 30, host.GOLD, 238, 0, host.title)
+	host.panel(340, 16, 684, 54, host.PANEL_ALT, host.EDGE, false)
+	host.txt(host.pack.battle.name, 356, 52, 22, host.PAPER, 260, 0, host.title)
+	host.box(626, 26, 2, 34, host.EDGE)
+	var turn_label = "제 %02d/%02d 턴" % [host.b.turn, host.pack.battle.limit]
 	if host.pack.rules().get("weather", false):
 		turn_label += " · " + host.b.state.weather_name()
-	host.txt(turn_label, 686, 53, 19, host.GOLD, 212, 1, host.bold)
-	host.txt("아군 차례" if host.b.phase == "ally" else "적군 차례", 904, 53, 21, host.JADE if host.b.phase == "ally" else host.RED, 126, 1, host.bold)
-	host.button("heights", "높이", 1040, 23, 78, 42, host.show_heights, host.b.phase != "ally" or host.motion != null)
-	host.button("threat", "위협", 1127, 23, 78, 42, host.showing_threat, host.b.phase != "ally" or host.motion != null)
-	host.button("fast", "속도 ×4" if host.fast else "속도 ×1", 1214, 23, 101)
-	host.button("menu", "군령", 1324, 23, 82, 42, false, host.b.phase != "ally" or host.motion != null)
+	host.txt(turn_label, 638, 51, 18, host.GOLD, 240, 1, host.bold)
+	host.box(886, 26, 2, 34, host.EDGE)
+	host.txt("아군 차례" if host.b.phase == "ally" else "적군 차례", 894, 51, 19, host.JADE if host.b.phase == "ally" else host.RED, 122, 1, host.bold)
+	host.button("heights", "높이", 1040, 22, 78, 42, host.show_heights, host.b.phase != "ally" or host.motion != null)
+	host.button("threat", "위협", 1127, 22, 78, 42, host.showing_threat, host.b.phase != "ally" or host.motion != null)
+	host.button("fast", "속도 ×4" if host.fast else "속도 ×1", 1214, 22, 101, 42)
+	host.button("menu", "군령", 1324, 22, 82, 42, false, host.b.phase != "ally" or host.motion != null)
 
 func _draw_minimap(host, x: float, y: float, w: float, h: float):
 	host.box(x, y, w, h, host.INK, host.BRONZE)
@@ -71,9 +73,10 @@ func goal_text(host) -> String:
 func draw_sidebar(host):
 	var win = host.pack.battle.win
 	var units = host.visible_units()
-	# Solid KOEI-style right command dock frame (no floating modern gaps)
-	host.box(1028, 87, 412, 764, Color("1d1511"))
-	host.box(1028, 87, 2, 764, host.BRONZE)
+	# Classic 1998 Win98/KOEI right command dock
+	host.box(1028, 87, 412, 764, Color("1c222a"))
+	host.box(1028, 87, 2, 764, Color("0d1014"))
+	host.box(1030, 87, 2, 764, Color("6c7787"))
 	host.panel(1040, 100, 366, 142, host.PANEL, host.BRONZE, true)
 	_draw_minimap(host, 1052, 112, 134, 116)
 	host.txt("전황 · 목표", 1198, 132, 17, host.GOLD, 196, 0, host.title)
@@ -335,7 +338,7 @@ func draw_commands(host):
 		else:
 			host.txt("대기하면 이동을 확정합니다.", 1058, 539, 19)
 			if not host.attack_area.open.is_empty():
-				host.txt("주황색은 공격 가능한 칸입니다.", 1058, 567, 16, host.MUTED, 327)
+				host.txt("붉은색은 공격 가능한 칸입니다.", 1058, 567, 16, host.MUTED, 327)
 		host.button("back", "취소", 1056, 582, 122)
 		host.button("wait", "이동 · 대기", 1190, 582, 200, 42, true)
 	elif host.selected != "":
@@ -389,8 +392,11 @@ func draw_commands(host):
 			host.button("help", "전투 안내", 1056, 583, 334)
 
 func draw_status(host):
-	host.box(0, 851, 1440, 49, Color("1c1410"))
-	host.box(0, 851, 1440, 1, host.BRONZE)
+	# Classic Win98 sunken dual-slot status bar
+	host.box(0, 851, 1440, 49, Color("20262e"))
+	host.box(0, 851, 1440, 2, Color("6c7787"))
+	host.panel(12, 858, 564, 36, host.PANEL_ALT, host.EDGE, false)
+	host.panel(586, 858, 842, 36, host.PANEL_ALT, host.EDGE, false)
 	var info = "전장  ·  " + host.pack.data.title
 	if host.motion != null:
 		info = host.b.name_of(host.motion.actor) + "   ·   " + Pack.label(host.motion.path.front()) + " → " + Pack.label(host.motion.path.back())
@@ -411,10 +417,10 @@ func draw_status(host):
 			var who = host.b.occupant(host.hover)
 			if who != "" and host.b.fog.unit_visible(host.b.units, who):
 				info += "    " + host.b.name_of(who)
-	host.txt(info, 37, 883, 18, host.GOLD, 540)
-	var hint = "휠 확대    우클릭 취소    Tab 다음    G 높이    Space 위협    F 속도    Esc 메뉴    F11 전체 화면"
+	host.txt(info, 24, 883, 17, host.GOLD, 540)
+	var hint = "파랑:이동  빨강:공격  우클릭:취소  M:상성표  Space:위협  G:높이  Esc:메뉴"
 	if host.cell > host.fit_cell:
-		hint = "%d%%    휠 드래그 또는 방향키 이동    Home 전체 보기    G 높이    Space 위협    Esc 메뉴" % roundi(host.cell * 100 / host.fit_cell)
+		hint = "%d%%  드래그/방향키 이동  Home:전체보기  M:상성표  Space:위협  Esc:메뉴" % roundi(host.cell * 100 / host.fit_cell)
 	if host.motion != null:
-		hint = "Space  동작 건너뛰기       F  속도 전환       F11  전체 화면"
-	host.txt(hint, 570, 883, 17, host.MUTED, 830, 2)
+		hint = "Space 동작 건너뛰기     F 속도 전환     F11 전체 화면"
+	host.txt(hint, 598, 883, 16, host.MUTED, 818, 2)

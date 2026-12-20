@@ -20,6 +20,8 @@ var cue_index = 0
 var step_time = 0.0
 var departure = false
 var event_label = ""
+var element = ""
+var just_impacted = []
 var field
 
 func _init(b,id):
@@ -57,12 +59,15 @@ func resolve(b,route,action,skill_id=""):
 	if action=="skill":
 		var sk = CombatRules.skill_def(b.p, actor, skill_id)
 		var elem = str(sk.get("element", ""))
+		element = elem
 		if elem == "fire":
 			skill_cue = "fire"
 		elif elem == "water":
 			skill_cue = "water"
 		elif elem == "scout" or int(sk.get("power", 0)) == 0:
 			skill_cue = "ploy"
+			if element.is_empty():
+				element = "ploy"
 			cues.append([walk+0.06, "ploy"])
 			duration = maxf(duration, walk+0.42)
 	if departure:
@@ -96,6 +101,7 @@ func resolve(b,route,action,skill_id=""):
 		active = exchanges.front()
 
 func advance(seconds):
+	just_impacted.clear()
 	elapsed = minf(elapsed+seconds,duration)
 	if elapsed>=walk and actor in units:
 		units[actor].pos = path.back()
@@ -111,7 +117,8 @@ func advance(seconds):
 						if logbook.size()>3:
 							logbook.pop_front()
 					units[hit.target].hp = hit.hp
-					impacts[hit.target] = {"hit":hit,"time":ex.impact,"from":ex.from,"pos":units[hit.target].pos}
+					impacts[hit.target] = {"hit":hit,"time":ex.impact,"from":ex.from,"pos":units[hit.target].pos,"style":ex.style,"element":element}
+					just_impacted.append({"hit":hit,"style":ex.style,"element":element})
 				if hit.hp==0 and elapsed>=ex.impact+0.33:
 					units.erase(hit.target)
 	var cue = ""

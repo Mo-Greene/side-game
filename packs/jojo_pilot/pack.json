@@ -159,7 +159,7 @@
       "name": "화계",
       "mp": 6,
       "range": [1, 2],
-      "power": -9,
+      "power": -14,
       "element": "fire",
       "aoe": true
     },
@@ -167,7 +167,7 @@
       "name": "수계",
       "mp": 6,
       "range": [1, 2],
-      "power": -9,
+      "power": -14,
       "element": "water",
       "aoe": true
     },
@@ -203,9 +203,9 @@
     "strategist": {"name": "임기응변", "effects": ["sure_hit"]}
   },
   "classes": {
-    "lord": {"name": "군주", "tier": 1, "group": "lord", "visual": "spear", "pattern": "surround", "hp": 36, "mp": 22, "atk": 13, "def": 6, "move": 4, "range": [1, 1], "skills": ["rally"], "promoteLevel": 3, "promotesTo": ["emperor"]},
-    "emperor": {"name": "영웅", "tier": 2, "group": "lord", "visual": "spear", "pattern": "surround", "hp": 42, "mp": 28, "atk": 16, "def": 8, "move": 4, "range": [1, 1], "skills": ["rally", "fire_ploy"], "promoteLevel": 5, "promotesTo": ["hegemon"]},
-    "hegemon": {"name": "패왕", "tier": 3, "group": "lord", "visual": "spear", "pattern": "surround", "hp": 48, "mp": 34, "atk": 19, "def": 10, "move": 5, "range": [1, 1], "skills": ["rally", "fire_ploy", "scout_flare"]},
+    "lord": {"name": "군주", "tier": 1, "group": "lord", "visual": "lord", "pattern": "surround", "hp": 36, "mp": 22, "atk": 13, "def": 6, "move": 4, "range": [1, 1], "skills": ["rally"], "promoteLevel": 3, "promotesTo": ["emperor"]},
+    "emperor": {"name": "영웅", "tier": 2, "group": "lord", "visual": "lord", "pattern": "surround", "hp": 42, "mp": 28, "atk": 16, "def": 8, "move": 4, "range": [1, 1], "skills": ["rally", "fire_ploy"], "promoteLevel": 5, "promotesTo": ["hegemon"]},
+    "hegemon": {"name": "패왕", "tier": 3, "group": "lord", "visual": "lord", "pattern": "surround", "hp": 48, "mp": 34, "atk": 19, "def": 10, "move": 5, "range": [1, 1], "skills": ["rally", "fire_ploy", "scout_flare"]},
     "spear": {"name": "보병", "tier": 1, "group": "infantry", "visual": "spear", "hp": 34, "mp": 14, "atk": 12, "def": 6, "move": 3, "range": [1, 1], "skills": ["rally"], "promoteLevel": 2, "promotesTo": ["heavy_spear"]},
     "heavy_spear": {"name": "중보병", "tier": 2, "group": "infantry", "visual": "spear", "pattern": "line", "hp": 40, "mp": 16, "atk": 14, "def": 9, "move": 3, "range": [1, 2], "skills": ["rally"], "promoteLevel": 4, "promotesTo": ["royal_guard"]},
     "royal_guard": {"name": "친위보병", "tier": 3, "group": "infantry", "visual": "spear", "pattern": "line", "hp": 46, "mp": 18, "atk": 17, "def": 12, "move": 3, "range": [1, 2], "skills": ["rally"]},
@@ -285,7 +285,8 @@
     "chen_gong": {
       "name": "진궁",
       "class": "medic",
-      "stats": {"str": 52, "int": 88, "ldr": 74, "agi": 68, "luk": 66}
+      "stats": {"str": 52, "int": 88, "ldr": 74, "agi": 68, "luk": 66},
+      "deathLine": "크윽… 조조의 계략이 여기까지였단 말인가! 퇴각하라!"
     },
     "archer_e": {
       "name": "서주 궁병",
@@ -323,6 +324,7 @@
       "class": "heavy_horse",
       "stats": {"str": 100, "int": 45, "ldr": 88, "agi": 92, "luk": 70},
       "traits": ["first_strike"],
+      "deathLine": "이 천하무쌍 여포가 물러서다니… 다음엔 반드시 갚아 주마!",
       "cutinLines": {
         "crit": "천하에 방천화극을 당해낼 자가 누구냐!",
         "counter": "어리석은 놈, 감히 내게 칼을 들이대다니!"
@@ -331,12 +333,14 @@
     "gao_shun": {
       "name": "고순",
       "class": "heavy_spear",
-      "stats": {"str": 86, "int": 62, "ldr": 90, "agi": 72, "luk": 66}
+      "stats": {"str": 86, "int": 62, "ldr": 90, "agi": 72, "luk": 66},
+      "deathLine": "함진영이 뚫렸구나… 더는 버틸 수 없다!"
     },
     "zhang_liao": {
       "name": "장료",
       "class": "horse",
-      "stats": {"str": 92, "int": 78, "ldr": 90, "agi": 86, "luk": 74}
+      "stats": {"str": 92, "int": 78, "ldr": 90, "agi": 86, "luk": 74},
+      "deathLine": "과연 조공의 군세로군… 일단 물러나 후일을 도모하겠다!"
     },
     "xuchu": {
       "name": "허저",
@@ -372,6 +376,7 @@
       "name": "원소",
       "class": "lord",
       "stats": {"str": 74, "int": 76, "ldr": 88, "agi": 68, "luk": 72},
+      "deathLine": "이럴 수가… 나의 칠십만 대군이 어찌 조조에게 무너진단 말인가!",
       "cutinLines": {"crit": "사세삼공의 위엄을 얕보지 마라!"}
     },
     "yanliang": {
@@ -429,10 +434,15 @@
         "marine_a": "F4"
       },
       "enemies": [
-        {"actor": "spear_e", "at": "F5", "ai": "hold"},
-        {"actor": "lvbu_guard", "at": "H4", "ai": "guard"},
-        {"actor": "chen_gong", "at": "I5", "ai": "support"},
-        {"actor": "archer_e", "at": "I4", "ai": "kite"}
+        {"actor": "spear_e", "at": "F5", "ai": "hold", "dropGold": 80},
+        {"actor": "lvbu_guard", "at": "H4", "ai": "guard", "dropGold": 150},
+        {"actor": "chen_gong", "at": "I5", "ai": "support", "dropItem": "taiping_scroll", "dropGold": 120},
+        {"actor": "archer_e", "at": "I4", "ai": "kite"},
+        {"actor": "bandit_e", "at": "J3", "ai": "guard", "dropItem": "bean"},
+        {"actor": "raider_n", "at": "J6", "ai": "kite", "dropGold": 100}
+      ],
+      "waves": [
+        {"round": 3, "actor": "zhang_liao", "at": "J5", "ai": "chase", "dropItem": "sun_tzu", "dropGold": 200}
       ],
       "loseOnDeath": ["caocao"],
       "win": {
@@ -602,9 +612,9 @@
         "marine_a": "F5"
       },
       "enemies": [
-        {"actor": "gao_shun", "at": "H4", "ai": "hold"},
-        {"actor": "zhang_liao", "at": "H6", "ai": "guard"},
-        {"actor": "lvbu", "at": "J5", "ai": "guard"},
+        {"actor": "gao_shun", "at": "H4", "ai": "hold", "dropItem": "sun_tzu", "dropGold": 150},
+        {"actor": "zhang_liao", "at": "H6", "ai": "guard", "dropGold": 180},
+        {"actor": "lvbu", "at": "J5", "ai": "guard", "dropItem": "sky_piercer", "dropGold": 300},
         {"actor": "archer_e", "at": "I3", "ai": "kite"},
         {"actor": "chen_gong", "at": "I7", "ai": "support"}
       ],
